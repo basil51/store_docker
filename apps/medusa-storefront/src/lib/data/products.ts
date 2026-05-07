@@ -2,12 +2,29 @@
 
 import { sdk } from "@lib/config"
 import { PRODUCT_PREVIEW_FIELDS } from "@lib/data/product-fields"
+import { normalizeStorefrontImageUrl } from "@lib/util/image-url"
 import { sortProducts } from "@lib/util/sort-products"
 import { HttpTypes } from "@medusajs/types"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import { getAuthHeaders } from "./cookies"
 import { getCatalogCacheOptions } from "./catalog-cache"
 import { getRegion, retrieveRegion } from "./regions"
+
+const normalizeProductImageUrls = (product: HttpTypes.StoreProduct) => ({
+  ...product,
+  thumbnail: normalizeStorefrontImageUrl(product.thumbnail),
+  images: product.images?.map((image) => ({
+    ...image,
+    url: normalizeStorefrontImageUrl(image.url),
+  })),
+  variants: product.variants?.map((variant) => ({
+    ...variant,
+    images: variant.images?.map((image) => ({
+      ...image,
+      url: normalizeStorefrontImageUrl(image.url),
+    })),
+  })),
+})
 
 export const listProducts = async ({
   pageParam = 1,
@@ -74,10 +91,11 @@ export const listProducts = async ({
     )
     .then(({ products, count }) => {
       const nextPage = count > offset + limit ? pageParam + 1 : null
+      const normalizedProducts = products.map(normalizeProductImageUrls)
 
       return {
         response: {
-          products,
+          products: normalizedProducts,
           count,
         },
         nextPage: nextPage,

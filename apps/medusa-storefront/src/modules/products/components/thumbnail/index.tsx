@@ -3,6 +3,10 @@ import Image from "next/image"
 import React from "react"
 
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
+import {
+  normalizeStorefrontImageUrl,
+  shouldBypassNextImageOptimization,
+} from "@lib/util/image-url"
 
 type ThumbnailProps = {
   thumbnail?: string | null
@@ -84,10 +88,12 @@ const ImageOrPlaceholder = ({
 }: Pick<ThumbnailProps, "size" | "loading" | "sizes"> & { image?: string }) => {
   const dimensions =
     size === "square" ? { width: 1200, height: 1200 } : { width: 900, height: 1600 }
+  const normalizedImage = normalizeStorefrontImageUrl(image)
+  const unoptimized = shouldBypassNextImageOptimization(normalizedImage)
 
-  return image ? (
+  return normalizedImage ? (
     <Image
-      src={image}
+      src={normalizedImage}
       alt="Thumbnail"
       className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.05]"
       draggable={false}
@@ -97,6 +103,7 @@ const ImageOrPlaceholder = ({
       sizes={sizes ?? getThumbnailImageSizes(size)}
       width={dimensions.width}
       height={dimensions.height}
+      unoptimized={unoptimized}
     />
   ) : (
     <div className="absolute inset-0 flex items-center justify-center" style={{ background: "var(--surface2)" }}>

@@ -5,7 +5,7 @@ import {
   RECOMMENDATION_ANALYTICS_TABLE,
 } from "../../../../../shared/recommendation-analytics"
 
-const toNumber = (value: unknown) => {
+const toNumber = (value: unknown): number => {
   if (typeof value === "number") {
     return value
   }
@@ -75,8 +75,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
         .orderBy("clicks", "desc"),
     ])
 
-    const railViews = toNumber(railViewsRow?.rail_views)
-    const clickMap = new Map(
+    const railViews: number = toNumber(railViewsRow?.rail_views)
+    const clickMap = new Map<string, number>(
       clickedProducts.map((entry: any) => [
         entry.recommended_product_id,
         toNumber(entry.clicks),
@@ -87,7 +87,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       source_product_id: sourceProductId,
       rail_views: railViews,
       products: recommendedProductIds.map((recommendedProductId) => {
-        const clicks = clickMap.get(recommendedProductId) ?? 0
+        const clicks: number = clickMap.get(recommendedProductId) ?? 0
 
         return {
           recommended_product_id: recommendedProductId,

@@ -1,6 +1,7 @@
 node_modules
 .codex
 .env
+.env.production
 .env.local
 .env.*.local
 dist
@@ -12,3 +13,5 @@ build
 .DS_Store
 coverage
 .medusa
+apps/medusa/.env.production
+apps/medusa-storefront/.env.production

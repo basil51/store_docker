@@ -53,6 +53,22 @@ Admin → Preset Defaults
 # Username: minio
 # Password: minio12345678
 #
+# Phase 16 local Traefik deploy (Dockerized storefront + backend)
+# 1. Make sure your external Traefik network already exists and Traefik is listening on the `web` entrypoint.
+# 2. Stop local pnpm dev servers before switching to the containerized path.
+# 3. Build and start the deployment stack:
+#    docker compose -f docker-compose.yml -f docker-compose.phase16.yml build
+#    docker compose -f docker-compose.yml -f docker-compose.phase16.yml up -d
+# 4. Open:
+#    http://store.sparkco.localhost            # storefront
+#    http://admin.store.sparkco.localhost/app  # Medusa admin
+#    http://api.store.sparkco.localhost/health # Medusa health
+#    http://media.store.sparkco.localhost      # public MinIO/S3 media host
+#    http://minio.store.sparkco.localhost      # MinIO console through Traefik
+# 5. The deploy overlay reuses the root compose Postgres/Redis/MinIO services and adds `medusa-migrate`, `medusa`, and `storefront` containers.
+# 6. Runtime env files live at `apps/medusa/.env.production` and `apps/medusa-storefront/.env.production`; templates sit beside them as `.template` files.
+# 7. If `*.localhost` does not resolve on your machine, add `127.0.0.1 store.sparkco.localhost admin.store.sparkco.localhost api.store.sparkco.localhost media.store.sparkco.localhost minio.store.sparkco.localhost` to `/etc/hosts`.
+#
 # If Medusa admin/frontend dependency resolution starts failing after package changes, rerun `pnpm install` from the workspace root.
 # The workspace root `.npmrc` carries the pnpm hoist rules used by the Medusa admin build.
 # CI note: checkout deep-link automation installs OS deps separately with `pnpm test:e2e:install-browsers:ci` inside GitHub Actions.

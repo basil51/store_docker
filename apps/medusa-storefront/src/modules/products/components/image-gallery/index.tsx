@@ -4,6 +4,10 @@ import { HttpTypes } from "@medusajs/types"
 import Image from "next/image"
 import { useCallback, useEffect, useState } from "react"
 import { useUiLocale } from "@lib/context/ui-locale-context"
+import {
+  normalizeStorefrontImageUrl,
+  shouldBypassNextImageOptimization,
+} from "@lib/util/image-url"
 import { getUiCopy } from "@lib/ui-copy"
 
 type ImageGalleryProps = {
@@ -45,6 +49,8 @@ const ImageGallery = ({ images }: ImageGalleryProps) => {
   if (!validImages.length) return null
 
   const active = validImages[activeIndex]
+  const activeImageUrl = normalizeStorefrontImageUrl(active.url)
+  const activeUnoptimized = shouldBypassNextImageOptimization(activeImageUrl)
 
   return (
     <>
@@ -66,13 +72,14 @@ const ImageGallery = ({ images }: ImageGalleryProps) => {
           onKeyDown={(e) => e.key === "Enter" && setLightboxOpen(true)}
         >
           <Image
-            src={active.url!}
+            src={activeImageUrl!}
             loading="eager"
             fetchPriority="high"
             className="absolute inset-0 rounded-2xl object-cover transition-opacity duration-300"
             alt={t("imageGalleryProductImageAlt", { index: activeIndex + 1 })}
             fill
             sizes="(max-width: 576px) 100vw, (max-width: 992px) 50vw, 640px"
+            unoptimized={activeUnoptimized}
           />
           {/* Zoom hint */}
           <span
@@ -109,11 +116,14 @@ const ImageGallery = ({ images }: ImageGalleryProps) => {
                 }}
               >
                 <Image
-                  src={image.url!}
+                  src={normalizeStorefrontImageUrl(image.url)!}
                   alt={t("imageGalleryThumbnailAlt", { index: index + 1 })}
                   fill
                   className="object-cover"
                   sizes="64px"
+                  unoptimized={shouldBypassNextImageOptimization(
+                    normalizeStorefrontImageUrl(image.url)
+                  )}
                 />
               </button>
             ))}
@@ -135,11 +145,12 @@ const ImageGallery = ({ images }: ImageGalleryProps) => {
             onClick={(e) => e.stopPropagation()}
           >
             <Image
-              src={active.url!}
+              src={activeImageUrl!}
               alt={t("imageGalleryProductImageAlt", { index: activeIndex + 1 })}
               fill
               className="rounded-2xl object-contain"
               sizes="90vw"
+              unoptimized={activeUnoptimized}
             />
           </div>
 

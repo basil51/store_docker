@@ -18,6 +18,7 @@ import {
   serializeStructuredData,
   getTwitterImage,
 } from "@lib/util/seo"
+import { normalizeStorefrontImageUrl } from "@lib/util/image-url"
 import ProductTemplate from "@modules/products/templates"
 import { HttpTypes } from "@medusajs/types"
 
@@ -110,7 +111,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
   const path = buildLocalizedPath(params.countryCode, "products", handle)
   const canonicalUrl = buildCanonicalUrl(path)
-  const image = product.thumbnail
+  const image = normalizeStorefrontImageUrl(product.thumbnail)
 
   return {
     title: `${product.title} | NEXMART`,
@@ -218,7 +219,9 @@ export default async function ProductPage(props: Props) {
     buildProductStructuredData({
       product: pricedProduct,
       url: canonicalUrl,
-      image: images?.[0]?.url ?? pricedProduct.thumbnail,
+      image: normalizeStorefrontImageUrl(
+        images?.[0]?.url ?? pricedProduct.thumbnail
+      ),
       selectedVariantId,
     }),
   ])

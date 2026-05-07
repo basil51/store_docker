@@ -1,0 +1,13 @@
+.git
+.codex
+node_modules
+.next
+.turbo
+.cache
+coverage
+build
+dist
+.medusa
+*.log
+apps/medusa/.env
+apps/medusa-storefront/.env.local

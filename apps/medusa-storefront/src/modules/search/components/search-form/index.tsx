@@ -11,6 +11,7 @@ import {
   getRecoveredSuggestionsTrackingUpdate,
   normalizeSearchQuery,
 } from "@lib/util/search"
+import { normalizeStorefrontImageUrl } from "@lib/util/image-url"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -318,7 +319,7 @@ export default function SearchForm({
                 >
                   {suggestion.thumbnail ? (
                     <img
-                      src={suggestion.thumbnail}
+                      src={normalizeStorefrontImageUrl(suggestion.thumbnail) ?? undefined}
                       alt=""
                       width={40}
                       height={40}

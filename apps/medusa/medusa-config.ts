@@ -1,7 +1,12 @@
 import { loadEnv, defineConfig } from '@medusajs/framework/utils'
 import { resolveHttpSecurityConfig } from './src/shared/security-config'
 
-loadEnv(process.env.NODE_ENV || 'development', process.cwd())
+type SessionCookieSameSite = 'lax' | 'strict' | 'none'
+
+loadEnv(
+  process.env.NODE_ENV || 'development',
+  process.env.MEDUSA_PROJECT_ROOT || process.cwd()
+)
 
 const httpSecurityConfig = resolveHttpSecurityConfig({
   nodeEnv: process.env.NODE_ENV,
@@ -11,6 +16,47 @@ const httpSecurityConfig = resolveHttpSecurityConfig({
   jwtSecret: process.env.JWT_SECRET,
   cookieSecret: process.env.COOKIE_SECRET,
 })
+
+const parseCookieSecure = (value: string | undefined): boolean | undefined => {
+  if (!value) {
+    return undefined
+  }
+
+  return value === 'true'
+}
+
+const parseCookieSameSite = (
+  value: string | undefined
+): SessionCookieSameSite | undefined => {
+  const normalized = value?.trim().toLowerCase()
+
+  if (!normalized) {
+    return undefined
+  }
+
+  if (
+    normalized === 'lax' ||
+    normalized === 'strict' ||
+    normalized === 'none'
+  ) {
+    return normalized
+  }
+
+  throw new Error(
+    `Invalid COOKIE_SAME_SITE value "${value}". Expected lax, strict, or none.`
+  )
+}
+
+const cookieSecure = parseCookieSecure(process.env.COOKIE_SECURE)
+const cookieSameSite = parseCookieSameSite(process.env.COOKIE_SAME_SITE)
+
+const cookieOptions =
+  cookieSecure === undefined && cookieSameSite === undefined
+    ? undefined
+    : {
+        ...(cookieSecure === undefined ? {} : { secure: cookieSecure }),
+        ...(cookieSameSite === undefined ? {} : { sameSite: cookieSameSite }),
+      }
 
 const s3Configured =
   !!process.env.S3_BUCKET &&
@@ -95,6 +141,10 @@ const paymentModule = paymentProviders.length
 module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
+    databaseDriverOptions: {
+      ssl: process.env.DATABASE_SSL === 'true',
+      sslmode: process.env.DATABASE_SSL === 'true' ? 'require' : 'disable',
+    },
     redisUrl: process.env.REDIS_URL,
     http: {
       storeCors: httpSecurityConfig.storeCors,
@@ -103,6 +153,7 @@ module.exports = defineConfig({
       jwtSecret: httpSecurityConfig.jwtSecret,
       cookieSecret: httpSecurityConfig.cookieSecret,
     },
+    ...(cookieOptions ? { cookieOptions } : {}),
   },
   modules: [
     { resolve: '@medusajs/medusa/translation' },
