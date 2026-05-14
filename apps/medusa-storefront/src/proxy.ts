@@ -17,6 +17,7 @@ import {
   normalizeTenantHost,
 } from "@lib/util/tenant"
 import { getRegionFetchCacheOptions } from "@lib/util/proxy-cache"
+import { getLocalePrefixedPath } from "@lib/util/proxy-paths"
 
 const BACKEND_URL = process.env.MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
@@ -241,10 +242,6 @@ export async function proxy(request: NextRequest) {
     )
   }
 
-  let redirectUrl = request.nextUrl.href
-
-  let response = NextResponse.redirect(redirectUrl, 307)
-
   const targetTenantSlug =
     tenantContext?.tenant_slug || request.cookies.get(TENANT_COOKIE_NAME)?.value || DEFAULT_TENANT_SLUG
   const cacheCookieName = getTenantScopedCookieName(TENANT_CACHE_COOKIE_BASE, targetTenantSlug)
@@ -254,7 +251,10 @@ export async function proxy(request: NextRequest) {
     request.cookies.get(cacheCookieName) ?? request.cookies.get(TENANT_CACHE_COOKIE_BASE)
   const localeCookie =
     request.cookies.get(localeCookieName)?.value ?? request.cookies.get(TENANT_LOCALE_COOKIE_BASE)?.value
-  const requestedLocale = request.nextUrl.searchParams.get("locale")?.toLowerCase() ?? null
+  const localePrefixedPath = getLocalePrefixedPath(request.nextUrl.pathname)
+  const pathname = localePrefixedPath?.pathname ?? request.nextUrl.pathname
+  const requestedLocale =
+    localePrefixedPath?.locale ?? request.nextUrl.searchParams.get("locale")?.toLowerCase() ?? null
   const seoLocale = requestedLocale && SUPPORTED_SEO_LOCALES.has(requestedLocale)
     ? requestedLocale
     : null
@@ -264,27 +264,31 @@ export async function proxy(request: NextRequest) {
   const regionMap = await getRegionMap(effectivePublishableKey)
 
   const countryCode = regionMap && (await getCountryCode(request, regionMap))
-  const pathname = request.nextUrl.pathname
+  const pathCountryCode = pathname.split("/")[1]?.toLowerCase()
 
-  const urlHasCountryCode =
-    countryCode && request.nextUrl.pathname.split("/")[1].includes(countryCode)
+  const urlHasCountryCode = Boolean(pathCountryCode && regionMap.has(pathCountryCode))
 
   if (urlHasCountryCode && cacheIdCookie) {
     return applyTenantCookies(NextResponse.next(), tenantContext, localeCookie, seoLocale)
   }
 
   if (urlHasCountryCode && !cacheIdCookie) {
-    response.cookies.set(cacheCookieName, cacheId, getTenantServerCookieOptions(60 * 60 * 24))
+    const nextResponse = NextResponse.next()
 
-    return applyTenantCookies(response, tenantContext, localeCookie, seoLocale)
+    nextResponse.cookies.set(
+      cacheCookieName,
+      cacheId,
+      getTenantServerCookieOptions(60 * 60 * 24)
+    )
+
+    return applyTenantCookies(nextResponse, tenantContext, localeCookie, seoLocale)
   }
 
   if (request.nextUrl.pathname.includes(".")) {
     return applyTenantCookies(NextResponse.next(), tenantContext, localeCookie, seoLocale)
   }
 
-  const redirectPath =
-    request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname
+  const redirectPath = pathname === "/" ? "" : pathname
 
   const queryString = request.nextUrl.search ? request.nextUrl.search : ""
 
@@ -306,16 +310,16 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!urlHasCountryCode && countryCode) {
-    redirectUrl = `${request.nextUrl.origin}/${countryCode}${redirectPath}${queryString}`
-    response = NextResponse.redirect(`${redirectUrl}`, 307)
+    const redirectUrl = `${request.nextUrl.origin}/${countryCode}${redirectPath}${queryString}`
+    const response = NextResponse.redirect(`${redirectUrl}`, 307)
+
+    return applyTenantCookies(response, tenantContext, localeCookie, seoLocale)
   } else if (!urlHasCountryCode && !countryCode) {
     return new NextResponse(
       "No valid regions configured. Please set up regions with countries in your Medusa Admin.",
       { status: 500 }
     )
   }
-
-  return applyTenantCookies(response, tenantContext, localeCookie, seoLocale)
 }
 
 export const config = {

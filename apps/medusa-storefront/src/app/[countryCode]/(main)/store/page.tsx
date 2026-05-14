@@ -1,5 +1,6 @@
 import { Metadata } from "next"
 
+import { SITE_NAME } from "@lib/constants/brand"
 import { getLocale } from "@lib/data/locale-actions"
 import { listLocales } from "@lib/data/locales"
 import { getUiCopy } from "@lib/ui-copy"
@@ -26,11 +27,11 @@ export async function generateMetadata(props: {
   const [locale, locales] = await Promise.all([getLocale(), listLocales()])
   const query = normalizeSearchQuery(searchParams.q)
   const title = query
-    ? `${getUiCopy(locale, "storeSearchResultsTitle", { query })} | NEXMART`
-    : "Shop All | NEXMART"
+    ? `${getUiCopy(locale, "storeSearchResultsTitle", { query })} | ${SITE_NAME}`
+    : `Shop All | ${SITE_NAME}`
   const description = query
     ? getUiCopy(locale, "storeSearchResultsSubtitle")
-    : "Browse the full NEXMART catalogue — phones, laptops, gaming, accessories and more."
+    : `Browse the full ${SITE_NAME} catalogue — phones, laptops, gaming, accessories and more.`
   const path = buildLocalizedPath(params.countryCode, "store")
   const canonicalUrl = buildCanonicalUrl(path)
 
@@ -43,7 +44,7 @@ export async function generateMetadata(props: {
     },
     openGraph: {
       type: "website",
-      siteName: "NEXMART",
+      siteName: SITE_NAME,
       title,
       description,
       url: canonicalUrl,

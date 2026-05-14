@@ -86,7 +86,7 @@ export default async function CategoryTemplate({
 
         <CategoryHeroImage name={category.name} metadata={category.metadata} />
 
-        {category.category_children && (
+        {Boolean(category.category_children?.length) && (
           <div className="text-base-large">
             <div className="mb-4">
               <p className="tech-kicker">{t("categoryPageSubcategories")}</p>

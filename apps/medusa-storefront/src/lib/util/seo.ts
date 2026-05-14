@@ -83,7 +83,7 @@ export const buildAbsoluteSeoImageUrl = (image?: string | null) => {
   }
 }
 
-export const getDefaultOpenGraphImage = (alt = "NEXMART") => ({
+export const getDefaultOpenGraphImage = (alt = "SilkRoad-Tec") => ({
   url: buildCanonicalUrl(DEFAULT_OPEN_GRAPH_IMAGE_PATH),
   alt,
   width: 1200,
@@ -93,7 +93,7 @@ export const getDefaultOpenGraphImage = (alt = "NEXMART") => ({
 export const getDefaultTwitterImage = () =>
   buildCanonicalUrl(DEFAULT_TWITTER_IMAGE_PATH)
 
-export const getOpenGraphImage = (image?: string | null, alt = "NEXMART") => ({
+export const getOpenGraphImage = (image?: string | null, alt = "SilkRoad-Tec") => ({
   url: buildAbsoluteSeoImageUrl(image),
   alt,
   width: 1200,
@@ -331,16 +331,11 @@ export const buildLanguageAlternates = (
   defaultLocale = "en"
 ) => {
   const canonicalUrl = buildCanonicalUrl(path)
-  const alternateEntries = getSeoLocaleCodes(locales).map((locale) => [
-    locale,
-    `${canonicalUrl}?locale=${encodeURIComponent(locale)}`,
-  ])
+  const alternateEntries = getSeoLocaleCodes(locales).map((locale) => [locale, canonicalUrl])
 
   return {
     ...Object.fromEntries(alternateEntries),
-    "x-default": `${canonicalUrl}?locale=${encodeURIComponent(
-      normalizeSeoLocaleCode(defaultLocale) ?? "en"
-    )}`,
+    "x-default": canonicalUrl,
   }
 }
 

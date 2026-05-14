@@ -4,6 +4,20 @@ type ProductTranslationFields = {
   description: string
 }
 
+const PRODUCT_AUTO_TRANSLATION_SOURCE_SIGNATURE_KEY = "__auto_source_signature"
+const PRODUCT_AUTO_TRANSLATION_SOURCE_LOCALE_KEY = "__auto_source_locale"
+
+export type AutoTranslationConfig = {
+  enabled: boolean
+  defaultSourceLocale: string
+  targetLocales: string[]
+  ai: {
+    apiKey: string | null
+    baseUrl: string
+    model: string | null
+  }
+}
+
 type ProductLike = {
   id: string
   title?: string | null
@@ -18,19 +32,9 @@ type TranslationLike = {
   translations?: Record<string, unknown> | null
 }
 
-type AutoTranslationConfig = {
-  enabled: boolean
-  defaultSourceLocale: string
-  targetLocales: string[]
-  ai: {
-    apiKey: string | null
-    baseUrl: string
-    model: string | null
-  }
-}
-
 const DEFAULT_SOURCE_LOCALE = "en"
 const DEFAULT_AI_BASE_URL = "https://api.openai.com/v1"
+const PRODUCT_TRANSLATION_FIELD_KEYS = ["title", "subtitle", "description"] as const
 
 const normalizeText = (value: unknown) =>
   typeof value === "string" ? value.trim() : ""
@@ -90,53 +94,62 @@ export const resolveAvailableLocaleCode = ({
   )
 }
 
-export const buildFallbackProductTranslation = (
-  product: ProductLike
-): ProductTranslationFields => ({
-  title: normalizeText(product.title),
-  subtitle: normalizeText(product.subtitle),
-  description: normalizeText(product.description),
-})
-
-export const translationHasContent = (
-  translation?: TranslationLike | null
-): boolean => {
-  const translations = translation?.translations ?? {}
-
-  return Boolean(
-    normalizeText(translations.title) ||
-      normalizeText(translations.subtitle) ||
-      normalizeText(translations.description)
-  )
+export const buildFallbackTranslationFields = <FieldKey extends string>({
+  entity,
+  fieldKeys,
+}: {
+  entity: Record<string, unknown>
+  fieldKeys: readonly FieldKey[]
+}): Record<FieldKey, string> => {
+  return Object.fromEntries(
+    fieldKeys.map((fieldKey) => [fieldKey, normalizeText(entity[fieldKey])])
+  ) as Record<FieldKey, string>
 }
 
-export const detectProductSourceLocale = ({
-  product,
+export const getPopulatedTranslationFieldKeys = <FieldKey extends string>({
+  entity,
+  fieldKeys,
+}: {
+  entity: Record<string, unknown>
+  fieldKeys: readonly FieldKey[]
+}): FieldKey[] => {
+  return fieldKeys.filter((fieldKey) => Boolean(normalizeText(entity[fieldKey])))
+}
+
+export const detectTranslationSourceLocale = ({
+  metadata,
+  fieldValues,
   availableLocales,
   fallbackLocale = DEFAULT_SOURCE_LOCALE,
 }: {
-  product: ProductLike
+  metadata?: Record<string, unknown> | null
+  fieldValues: Array<unknown>
   availableLocales: string[]
   fallbackLocale?: string
 }) => {
   const resolvedLocales = availableLocales.map((locale) => locale.trim()).filter(Boolean)
   const normalizedLocales = resolvedLocales.map(normalizeLocaleCode)
-  const metadataLocale = normalizeLocaleCode(product.metadata?.translation_source_locale)
+  const metadataLocale = normalizeLocaleCode(metadata?.translation_source_locale)
 
   if (metadataLocale && normalizedLocales.includes(metadataLocale)) {
     return resolvedLocales[normalizedLocales.indexOf(metadataLocale)]
   }
 
-  const combined = [product.title, product.subtitle, product.description]
-    .map(normalizeText)
-    .filter(Boolean)
-    .join(" ")
+  const combined = fieldValues.map(normalizeText).filter(Boolean).join(" ")
 
-  if (combined && normalizedLocales.some((locale) => getLocaleFamily(locale) === "ar") && hasArabicScript(combined)) {
+  if (
+    combined &&
+    normalizedLocales.some((locale) => getLocaleFamily(locale) === "ar") &&
+    hasArabicScript(combined)
+  ) {
     return resolveAvailableLocaleCode({ requestedLocale: "ar", availableLocales: resolvedLocales })
   }
 
-  if (combined && normalizedLocales.some((locale) => getLocaleFamily(locale) === "he") && hasHebrewScript(combined)) {
+  if (
+    combined &&
+    normalizedLocales.some((locale) => getLocaleFamily(locale) === "he") &&
+    hasHebrewScript(combined)
+  ) {
     return resolveAvailableLocaleCode({ requestedLocale: "he", availableLocales: resolvedLocales })
   }
 
@@ -153,6 +166,90 @@ export const detectProductSourceLocale = ({
 
   return resolvedLocales[0] ?? DEFAULT_SOURCE_LOCALE
 }
+
+export const ensureTranslationLocale = async ({
+  translationModule,
+  existingLocales,
+  localeCode,
+}: {
+  translationModule: any
+  existingLocales: Array<{ code?: string | null }>
+  localeCode: string
+}) => {
+  const requestedCode = normalizeLocaleCode(localeCode)
+  const requestedFamily = getLocaleFamily(localeCode)
+
+  if (
+    !requestedCode ||
+    existingLocales.some((locale) => normalizeLocaleCode(locale.code) === requestedCode) ||
+    existingLocales.some((locale) => getLocaleFamily(locale.code) === requestedFamily)
+  ) {
+    return
+  }
+
+  const created = await translationModule.createLocales({
+    code: localeCode,
+    name: localeCode,
+  })
+
+  if (Array.isArray(created)) {
+    existingLocales.push(...created)
+  } else if (created) {
+    existingLocales.push(created)
+  }
+}
+
+export const buildFallbackProductTranslation = (
+  product: ProductLike
+): ProductTranslationFields =>
+  buildFallbackTranslationFields({
+    entity: product as Record<string, unknown>,
+    fieldKeys: PRODUCT_TRANSLATION_FIELD_KEYS,
+  })
+
+export const translationHasContent = (
+  translation?: TranslationLike | null
+): boolean =>
+  translationHasFieldContent({
+    translation,
+    fieldKeys: PRODUCT_TRANSLATION_FIELD_KEYS,
+  })
+
+export const translationHasFieldContent = <FieldKey extends string>({
+  translation,
+  fieldKeys,
+  mode = "any",
+}: {
+  translation?: TranslationLike | null
+  fieldKeys: readonly FieldKey[]
+  mode?: "any" | "all"
+}): boolean => {
+  const translations = translation?.translations ?? {}
+
+  if (!fieldKeys.length) {
+    return false
+  }
+
+  const checks = fieldKeys.map((fieldKey) => Boolean(normalizeText(translations[fieldKey])))
+
+  return mode === "all" ? checks.every(Boolean) : checks.some(Boolean)
+}
+
+export const detectProductSourceLocale = ({
+  product,
+  availableLocales,
+  fallbackLocale = DEFAULT_SOURCE_LOCALE,
+}: {
+  product: ProductLike
+  availableLocales: string[]
+  fallbackLocale?: string
+}) =>
+  detectTranslationSourceLocale({
+    metadata: product.metadata,
+    fieldValues: [product.title, product.subtitle, product.description],
+    availableLocales,
+    fallbackLocale,
+  })
 
 export const resolveAutoTranslationConfig = (
   localeCodesFromModule: string[]
@@ -196,14 +293,133 @@ export const resolveAutoTranslationConfig = (
   }
 }
 
+export const pickProductReference = async (translationModule: any): Promise<string> => {
+  try {
+    const fields = await translationModule.getTranslatableFields()
+    const keys = Array.isArray(fields)
+      ? fields
+      : typeof fields === "object" && fields
+        ? Object.keys(fields)
+        : []
+
+    const preferred = keys.find((key) => key === "product")
+
+    if (preferred) {
+      return preferred
+    }
+
+    const inferred = keys.find((key) => {
+      const normalized = key.toLowerCase()
+
+      return (
+        normalized.includes("product") &&
+        !normalized.includes("categor") &&
+        !normalized.includes("collection") &&
+        !normalized.includes("variant")
+      )
+    })
+
+    if (inferred) {
+      return inferred
+    }
+  } catch {
+    // Fallback below.
+  }
+
+  return "product"
+}
+
 export const getMissingProductTranslationLocales = ({
   sourceLocale,
   targetLocales,
   existingTranslations,
+  requiredFieldKeys,
 }: {
   sourceLocale: string
   targetLocales: string[]
   existingTranslations: TranslationLike[]
+  requiredFieldKeys?: readonly string[]
+}) => {
+  return getMissingTranslationLocales({
+    sourceLocale,
+    targetLocales,
+    existingTranslations,
+    requiredFieldKeys,
+  })
+}
+
+export const buildProductTranslationSourceSignature = ({
+  product,
+  sourceLocale,
+}: {
+  product: ProductLike
+  sourceLocale: string
+}) =>
+  JSON.stringify({
+    sourceLocale: normalizeLocaleCode(sourceLocale),
+    fields: buildFallbackProductTranslation(product),
+  })
+
+export const shouldSyncProductTranslation = ({
+  translation,
+  sourceSignature,
+  requiredFieldKeys,
+}: {
+  translation?: TranslationLike | null
+  sourceSignature: string
+  requiredFieldKeys?: readonly string[]
+}) => {
+  const fieldKeys = requiredFieldKeys?.length
+    ? requiredFieldKeys
+    : PRODUCT_TRANSLATION_FIELD_KEYS
+
+  if (
+    !translationHasFieldContent({
+      translation,
+      fieldKeys,
+      mode: requiredFieldKeys?.length ? "all" : "any",
+    })
+  ) {
+    return true
+  }
+
+  return (
+    normalizeText(translation?.translations?.[PRODUCT_AUTO_TRANSLATION_SOURCE_SIGNATURE_KEY]) !==
+    normalizeText(sourceSignature)
+  )
+}
+
+export const buildProductTranslationUpdate = ({
+  existing,
+  generated,
+  sourceLocale,
+  sourceSignature,
+}: {
+  existing?: TranslationLike | null
+  generated: ProductTranslationFields
+  sourceLocale: string
+  sourceSignature: string
+}) => ({
+  ...(existing?.translations ?? {}),
+  title: generated.title,
+  subtitle: generated.subtitle,
+  description: generated.description,
+  [PRODUCT_AUTO_TRANSLATION_SOURCE_SIGNATURE_KEY]: sourceSignature,
+  [PRODUCT_AUTO_TRANSLATION_SOURCE_LOCALE_KEY]: normalizeLocaleCode(sourceLocale),
+})
+
+export const getMissingTranslationLocales = ({
+  sourceLocale,
+  targetLocales,
+  existingTranslations,
+  fieldKeys = PRODUCT_TRANSLATION_FIELD_KEYS,
+  requiredFieldKeys,
+}: {
+  sourceLocale: string
+  targetLocales: string[]
+  existingTranslations: TranslationLike[]
+  fieldKeys?: readonly string[]
+  requiredFieldKeys?: readonly string[]
 }) => {
   const byLocale = new Map(
     existingTranslations
@@ -212,6 +428,8 @@ export const getMissingProductTranslationLocales = ({
   )
 
   const sourceLocaleFamily = getLocaleFamily(sourceLocale)
+  const completenessFieldKeys = requiredFieldKeys?.length ? requiredFieldKeys : fieldKeys
+  const completenessMode = requiredFieldKeys?.length ? "all" : "any"
 
   return targetLocales.filter((locale) => {
     const normalizedLocale = normalizeLocaleCode(locale)
@@ -231,7 +449,11 @@ export const getMissingProductTranslationLocales = ({
         ([existingLocale]) => getLocaleFamily(existingLocale) === localeFamily
       )?.[1]
 
-    return !translationHasContent(existing)
+    return !translationHasFieldContent({
+      translation: existing,
+      fieldKeys: completenessFieldKeys,
+      mode: completenessMode,
+    })
   })
 }
 
@@ -241,19 +463,32 @@ export const mergeProductTranslationFields = ({
 }: {
   existing?: TranslationLike | null
   generated: ProductTranslationFields
-}): ProductTranslationFields => {
+}): ProductTranslationFields =>
+  mergeTranslationFields({
+    existing,
+    generated,
+    fieldKeys: PRODUCT_TRANSLATION_FIELD_KEYS,
+  })
+
+export const mergeTranslationFields = <FieldKey extends string>({
+  existing,
+  generated,
+  fieldKeys,
+}: {
+  existing?: TranslationLike | null
+  generated: Record<FieldKey, string>
+  fieldKeys: readonly FieldKey[]
+}): Record<FieldKey, string> => {
   const current = existing?.translations ?? {}
 
-  return {
-    title: normalizeText(current.title) || generated.title,
-    subtitle: normalizeText(current.subtitle) || generated.subtitle,
-    description: normalizeText(current.description) || generated.description,
-  }
+  return Object.fromEntries(
+    fieldKeys.map((fieldKey) => [fieldKey, normalizeText(current[fieldKey]) || generated[fieldKey]])
+  ) as Record<FieldKey, string>
 }
 
-const parseAiJsonContent = (value: string): Partial<ProductTranslationFields> | null => {
+const parseAiJsonContent = (value: string): Record<string, unknown> | null => {
   try {
-    const parsed = JSON.parse(value) as Partial<ProductTranslationFields>
+    const parsed = JSON.parse(value) as Record<string, unknown>
     return typeof parsed === "object" && parsed ? parsed : null
   } catch {
     const jsonStart = value.indexOf("{")
@@ -282,7 +517,36 @@ export const translateProductFieldsWithAi = async ({
   targetLocale: string
   config: AutoTranslationConfig
 }): Promise<ProductTranslationFields> => {
-  const fallback = buildFallbackProductTranslation(product)
+  return translateFieldsWithAi({
+    entity: product as Record<string, unknown>,
+    sourceLocale,
+    targetLocale,
+    config,
+    fieldKeys: PRODUCT_TRANSLATION_FIELD_KEYS,
+    entityLabel: "product",
+  })
+}
+
+export const translateFieldsWithAi = async <FieldKey extends string>({
+  entity,
+  sourceLocale,
+  targetLocale,
+  config,
+  fieldKeys,
+  entityLabel,
+}: {
+  entity: Record<string, unknown>
+  sourceLocale: string
+  targetLocale: string
+  config: AutoTranslationConfig
+  fieldKeys: readonly FieldKey[]
+  entityLabel: string
+}): Promise<Record<FieldKey, string>> => {
+  const fallback = buildFallbackTranslationFields({
+    entity,
+    fieldKeys,
+  })
+  const fieldKeyList = fieldKeys.join(", ")
 
   if (!config.ai.apiKey || !config.ai.model || sourceLocale === targetLocale) {
     return fallback
@@ -304,8 +568,7 @@ export const translateProductFieldsWithAi = async ({
         messages: [
           {
             role: "system",
-            content:
-              "You translate ecommerce product content. Return only valid JSON with keys title, subtitle, and description. Preserve model numbers, brand names, and technical units.",
+            content: `You translate ecommerce ${entityLabel} content. Return only valid JSON with exactly these keys: ${fieldKeyList}. Preserve model numbers, brand names, and technical units. If a source field is empty, return an empty string for that field.`,
           },
           {
             role: "user",
@@ -314,9 +577,9 @@ export const translateProductFieldsWithAi = async ({
               target_locale: targetLocale,
               source_locale_label: localeLabel(sourceLocale),
               target_locale_label: localeLabel(targetLocale),
-              title: fallback.title,
-              subtitle: fallback.subtitle,
-              description: fallback.description,
+              entity: entityLabel,
+              required_keys: fieldKeys,
+              fields: fallback,
             }),
           },
         ],
@@ -342,11 +605,9 @@ export const translateProductFieldsWithAi = async ({
       return fallback
     }
 
-    return {
-      title: normalizeText(parsed.title) || fallback.title,
-      subtitle: normalizeText(parsed.subtitle) || fallback.subtitle,
-      description: normalizeText(parsed.description) || fallback.description,
-    }
+    return Object.fromEntries(
+      fieldKeys.map((fieldKey) => [fieldKey, normalizeText(parsed[fieldKey]) || fallback[fieldKey]])
+    ) as Record<FieldKey, string>
   } catch {
     return fallback
   }

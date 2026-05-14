@@ -1,0 +1,128 @@
+services:
+  minio:
+    networks:
+      - store
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      - traefik.http.routers.store-media.rule=Host(`media.silkroad-tec.com`)
+      - traefik.http.routers.store-media.entrypoints=websecure
+      - traefik.http.routers.store-media.tls=true
+      - traefik.http.routers.store-media.tls.certresolver=letsencrypt
+      - traefik.http.routers.store-media.service=store-media
+      - traefik.http.services.store-media.loadbalancer.server.port=9000
+
+  medusa-migrate:
+    build:
+      context: .
+      dockerfile: apps/medusa/Dockerfile
+    env_file:
+      - apps/medusa/.env.production
+    working_dir: /server/apps/medusa
+    command: ["pnpm", "exec", "medusa", "db:migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_started
+    networks:
+      - store
+    restart: "no"
+
+  medusa:
+    build:
+      context: .
+      dockerfile: apps/medusa/Dockerfile
+    env_file:
+      - apps/medusa/.env.production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_started
+      medusa-migrate:
+        condition: service_completed_successfully
+    expose:
+      - "9000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:9000/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 180s
+    networks:
+      - store
+      - traefik
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      - traefik.http.routers.store-api.rule=Host(`api.silkroad-tec.com`)
+      - traefik.http.routers.store-api.entrypoints=websecure
+      - traefik.http.routers.store-api.tls=true
+      - traefik.http.routers.store-api.tls.certresolver=letsencrypt
+      - traefik.http.routers.store-api.service=store-api
+      - traefik.http.services.store-api.loadbalancer.server.port=9000
+      - traefik.http.routers.store-admin.rule=Host(`admin.silkroad-tec.com`)
+      - traefik.http.routers.store-admin.entrypoints=websecure
+      - traefik.http.routers.store-admin.tls=true
+      - traefik.http.routers.store-admin.tls.certresolver=letsencrypt
+      - traefik.http.routers.store-admin.service=store-admin
+      - traefik.http.services.store-admin.loadbalancer.server.port=9000
+
+  storefront:
+    build:
+      context: .
+      dockerfile: apps/medusa-storefront/Dockerfile
+    env_file:
+      - apps/medusa-storefront/.env.production
+    extra_hosts:
+      - "media.silkroad-tec.com:host-gateway"
+    depends_on:
+      medusa:
+        condition: service_healthy
+    expose:
+      - "8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8000').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 300s
+    networks:
+      - store
+      - traefik
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      - traefik.http.routers.storefront.rule=Host(`silkroad-tec.com`) || Host(`www.silkroad-tec.com`)
+      - traefik.http.routers.storefront.entrypoints=websecure
+      - traefik.http.routers.storefront.tls=true
+      - traefik.http.routers.storefront.tls.certresolver=letsencrypt
+      - traefik.http.routers.storefront.service=storefront
+      - traefik.http.services.storefront.loadbalancer.server.port=8000
+
+networks:
+  store:
+    driver: bridge
+  traefik:
+    external: true
+    name: traefik

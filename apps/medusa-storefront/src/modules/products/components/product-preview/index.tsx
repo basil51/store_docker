@@ -71,6 +71,7 @@ export default async function ProductPreview({
 }) {
   const locale = (await getLocale()) ?? "en"
   const { cheapestPrice } = getProductPrice({ product })
+  const hasProductPrice = Boolean(cheapestPrice)
   const badge = getBadge(product, locale, cheapestPrice?.percentage_diff)
   const stockMode = parseProductStockMode(product.metadata, defaultStockMode)
   const stockSummary = getProductStockSummary(product, stockMode, {
@@ -82,15 +83,14 @@ export default async function ProductPreview({
       getUiCopy(locale, "stockCountInStock", { quantity }),
   })
 
-  return (
-    <LocalizedClientLink
-      href={`/products/${product.handle}`}
-      className="group block"
+  const card = (
+    <article
+      className={`nx-card overflow-hidden transition-all duration-300 ${
+        hasProductPrice ? "hover:-translate-y-1 hover:shadow-teal" : "opacity-80"
+      }`}
+      data-testid="product-wrapper"
+      data-priced-product={hasProductPrice ? "true" : "false"}
     >
-      <article
-        className="nx-card overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-teal"
-        data-testid="product-wrapper"
-      >
         {/* Image */}
         <div
           className="relative overflow-hidden"
@@ -164,17 +164,51 @@ export default async function ProductPreview({
           )}
 
           {/* Add to Cart */}
-          <div
-            className="mt-3 w-full translate-y-1 rounded-xl py-2 text-center text-xs font-bold opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100"
-            style={{
-              border: "1px solid var(--teal)",
-              color: "var(--teal)",
-            }}
-          >
-            {getUiCopy(locale, "productPreviewViewProduct")}
-          </div>
+          {hasProductPrice ? (
+            <div
+              className="mt-3 w-full translate-y-1 rounded-xl py-2 text-center text-xs font-bold opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100"
+              style={{
+                border: "1px solid var(--teal)",
+                color: "var(--teal)",
+              }}
+            >
+              {getUiCopy(locale, "productPreviewViewProduct")}
+            </div>
+          ) : (
+            <div
+              className="mt-3 w-full rounded-xl py-2 text-center text-xs font-bold"
+              style={{
+                border: "1px solid var(--border)",
+                color: "var(--text-dim)",
+                background: "var(--surface2)",
+              }}
+              data-testid="product-preview-unavailable"
+            >
+              {getUiCopy(locale, "productPreviewPriceUnavailable")}
+            </div>
+          )}
         </div>
       </article>
+  )
+
+  if (!hasProductPrice) {
+    return (
+      <div
+        className="group block cursor-not-allowed"
+        aria-disabled="true"
+        data-testid="product-preview-disabled"
+      >
+        {card}
+      </div>
+    )
+  }
+
+  return (
+    <LocalizedClientLink
+      href={`/products/${product.handle}`}
+      className="group block"
+    >
+      {card}
     </LocalizedClientLink>
   )
 }

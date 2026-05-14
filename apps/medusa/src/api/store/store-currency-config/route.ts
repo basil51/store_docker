@@ -13,8 +13,22 @@ type VariantCombinationDefaultsByType = Record<string, VariantCombinationEntry[]
 type WhatsAppTemplateLocale = "en" | "ar" | "he"
 type LocalizedWhatsAppTemplates = Record<WhatsAppTemplateLocale, string>
 type StockMode = "track_visible" | "track_hidden" | "no_stock"
+type CurrencyEntry = {
+  code: string
+  label: string
+  symbol: string
+  rate: number
+  enabled: boolean
+}
 
-const DEFAULT_CURRENCIES = [
+type FxApiResponse = {
+  base?: string
+  rates?: Record<string, number>
+}
+
+const FX_API_BASE_URL = "https://fxapi.app/api"
+
+const DEFAULT_CURRENCIES: CurrencyEntry[] = [
   { code: "ILS", label: "₪ ILS", symbol: "₪", rate: 1,    enabled: true },
   { code: "USD", label: "$ USD", symbol: "$", rate: 0.27,  enabled: true },
   { code: "EUR", label: "€ EUR", symbol: "€", rate: 0.25,  enabled: true },
@@ -46,6 +60,108 @@ const normalizeContactEmail = (value: unknown) => {
   return typeof value === "string" && value.trim()
     ? value.trim()
     : DEFAULT_CONTACT_EMAIL
+}
+
+const normalizeCurrencyEntry = (
+  value: unknown,
+  index: number
+): CurrencyEntry | null => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null
+  }
+
+  const entry = value as Partial<CurrencyEntry>
+  const fallback = DEFAULT_CURRENCIES[index] ?? DEFAULT_CURRENCIES[0]
+  const code = typeof entry.code === "string" && entry.code.trim()
+    ? entry.code.trim().toUpperCase()
+    : fallback.code
+  const label = typeof entry.label === "string" && entry.label.trim()
+    ? entry.label.trim()
+    : fallback.label
+  const symbol = typeof entry.symbol === "string" && entry.symbol.trim()
+    ? entry.symbol.trim()
+    : fallback.symbol
+  const rate = typeof entry.rate === "number" && Number.isFinite(entry.rate) && entry.rate > 0
+    ? entry.rate
+    : fallback.rate
+
+  return {
+    code,
+    label,
+    symbol,
+    rate,
+    enabled: entry.enabled !== false,
+  }
+}
+
+const normalizeCurrencies = (value: unknown): CurrencyEntry[] => {
+  if (!Array.isArray(value) || !value.length) {
+    return DEFAULT_CURRENCIES
+  }
+
+  const entries = value
+    .map((entry, index) => normalizeCurrencyEntry(entry, index))
+    .filter((entry): entry is CurrencyEntry => entry !== null)
+
+  return entries.length ? entries : DEFAULT_CURRENCIES
+}
+
+const getLiveCurrencyRates = async (
+  baseCurrency: string
+): Promise<Map<string, number> | null> => {
+  try {
+    const response = await fetch(
+      `${FX_API_BASE_URL}/${encodeURIComponent(baseCurrency.toLowerCase())}.json`,
+      {
+        headers: {
+          accept: "application/json",
+        },
+        signal: AbortSignal.timeout(3000),
+      }
+    )
+
+    if (!response.ok) {
+      return null
+    }
+
+    const data = (await response.json()) as FxApiResponse
+
+    if (!data?.rates || typeof data.rates !== "object") {
+      return null
+    }
+
+    const rates = new Map<string, number>()
+
+    rates.set(baseCurrency, 1)
+
+    for (const [code, rate] of Object.entries(data.rates)) {
+      if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) {
+        continue
+      }
+
+      rates.set(code.trim().toUpperCase(), rate)
+    }
+
+    return rates
+  } catch {
+    return null
+  }
+}
+
+const mergeLiveRates = async (
+  baseCurrency: string,
+  currencies: CurrencyEntry[]
+): Promise<CurrencyEntry[]> => {
+  const liveRates = await getLiveCurrencyRates(baseCurrency)
+
+  if (!liveRates) {
+    return currencies
+  }
+
+  return currencies.map((currency) => ({
+    ...currency,
+    rate: liveRates.get(currency.code) ?? currency.rate,
+  }))
 }
 
 const normalizeWhatsAppTemplates = (
@@ -161,13 +277,14 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 
     const meta = (store?.metadata ?? {}) as Record<string, unknown>
 
-    const currencies = Array.isArray(meta.cart_currencies) && meta.cart_currencies.length
-      ? meta.cart_currencies
-      : DEFAULT_CURRENCIES
-
     const base_currency = typeof meta.cart_base_currency === "string"
-      ? meta.cart_base_currency
+      ? meta.cart_base_currency.trim().toUpperCase()
       : "ILS"
+
+    const currencies = await mergeLiveRates(
+      base_currency,
+      normalizeCurrencies(meta.cart_currencies)
+    )
 
     const cart_mode =
       meta.cart_mode === "standard" ||

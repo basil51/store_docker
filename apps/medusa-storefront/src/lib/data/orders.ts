@@ -20,6 +20,71 @@ const ORDER_DETAIL_FIELDS = [
 ].join(",")
 
 const ORDER_LIST_FALLBACK_LIMIT = 100
+const ORDER_RETRIEVE_RETRY_DELAYS_MS = [0, 300, 1_000] as const
+
+const getOrderFetchOptions = ({
+  headers,
+  next,
+  cache,
+}: {
+  headers: Awaited<ReturnType<typeof getAuthHeaders>>
+  next: Awaited<ReturnType<typeof getOrdersCacheOptions>>
+  cache: RequestCache
+}) => ({
+  headers,
+  cache,
+  ...(cache === "force-cache" ? { next } : {}),
+})
+
+const waitForRetry = async (delayMs: number) => {
+  if (delayMs <= 0) {
+    return
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, delayMs))
+}
+
+const fetchOrderById = async (
+  id: string,
+  headers: Awaited<ReturnType<typeof getAuthHeaders>>,
+  next: Awaited<ReturnType<typeof getOrdersCacheOptions>>,
+  cache: RequestCache
+) => {
+  const { order } = await sdk.client.fetch<HttpTypes.StoreOrderResponse>(
+    `/store/orders/${id}`,
+    {
+      method: "GET",
+      query: {
+        fields: ORDER_DETAIL_FIELDS,
+      },
+      ...getOrderFetchOptions({ headers, next, cache }),
+    }
+  )
+
+  return order
+}
+
+const fetchOrderFromList = async (
+  id: string,
+  headers: Awaited<ReturnType<typeof getAuthHeaders>>,
+  next: Awaited<ReturnType<typeof getOrdersCacheOptions>>,
+  cache: RequestCache
+) => {
+  const { orders } = await sdk.client.fetch<HttpTypes.StoreOrderListResponse>(
+    `/store/orders`,
+    {
+      method: "GET",
+      query: {
+        limit: ORDER_LIST_FALLBACK_LIMIT,
+        order: "-created_at",
+        fields: ORDER_DETAIL_FIELDS,
+      },
+      ...getOrderFetchOptions({ headers, next, cache }),
+    }
+  )
+
+  return orders.find((order) => order.id === id) ?? null
+}
 
 export const retrieveOrder = async (id: string) => {
   const headers = {
@@ -30,43 +95,29 @@ export const retrieveOrder = async (id: string) => {
     ...(await getOrdersCacheOptions()),
   }
 
-  try {
-    const { order } = await sdk.client.fetch<HttpTypes.StoreOrderResponse>(
-      `/store/orders/${id}`,
-      {
-        method: "GET",
-        query: {
-          fields: ORDER_DETAIL_FIELDS,
-        },
-        headers,
-        next,
-        cache: "force-cache",
-      }
-    )
+  let lastError: unknown = null
 
-    return order
-  } catch (error) {
-    const fallbackOrder = await sdk.client
-      .fetch<HttpTypes.StoreOrderListResponse>(`/store/orders`, {
-        method: "GET",
-        query: {
-          limit: ORDER_LIST_FALLBACK_LIMIT,
-          order: "-created_at",
-          fields: ORDER_DETAIL_FIELDS,
-        },
-        headers,
-        next,
-        cache: "force-cache",
-      })
-      .then(({ orders }) => orders.find((order) => order.id === id) ?? null)
-      .catch(() => null)
+  for (const delayMs of ORDER_RETRIEVE_RETRY_DELAYS_MS) {
+    await waitForRetry(delayMs)
+
+    const cacheMode: RequestCache = delayMs === 0 ? "force-cache" : "no-store"
+
+    try {
+      return await fetchOrderById(id, headers, next, cacheMode)
+    } catch (error) {
+      lastError = error
+    }
+
+    const fallbackOrder = await fetchOrderFromList(id, headers, next, cacheMode).catch(
+      () => null
+    )
 
     if (fallbackOrder) {
       return fallbackOrder
     }
-
-    return medusaError(error)
   }
+
+  return medusaError(lastError)
 }
 
 export const listOrders = async (

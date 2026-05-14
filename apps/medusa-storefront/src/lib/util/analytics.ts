@@ -111,7 +111,7 @@ const RECOMMENDATION_ANALYTICS_SINK_PATH = "/api/analytics/recommendation"
 
 declare global {
   interface Window {
-    dataLayer?: Array<Record<string, unknown>>
+    dataLayer?: Array<unknown>
     gtag?: (...args: any[]) => void
   }
 }
@@ -138,12 +138,12 @@ export const trackAnalyticsEvent = (
   }
 
   window.dispatchEvent(
-    new CustomEvent("nexmart:analytics", {
+    new CustomEvent("silkroad-tec:analytics", {
       detail: event,
     })
   )
 
-  if (Array.isArray(window.dataLayer)) {
+  if (typeof window.gtag !== "function" && Array.isArray(window.dataLayer)) {
     window.dataLayer.push(event)
   }
 

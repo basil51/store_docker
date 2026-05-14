@@ -8,6 +8,7 @@ type OptionSelectProps = {
   updateOption: (title: string, value: string) => void
   title: string
   disabled: boolean
+  isValueDisabled?: (value: string) => boolean
   "data-testid"?: string
 }
 
@@ -18,6 +19,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
   title,
   "data-testid": dataTestId,
   disabled,
+  isValueDisabled,
 }) => {
   const filteredOptions = (option.values ?? []).map((v) => v.value)
 
@@ -29,8 +31,11 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
         data-testid={dataTestId}
       >
         {filteredOptions.map((v) => {
+          const disabledValue = disabled || isValueDisabled?.(v) === true
+
           return (
             <button
+              type="button"
               onClick={() => updateOption(option.id, v)}
               key={v}
               className={clx(
@@ -38,10 +43,14 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
                 {
                   "border-ui-border-interactive": v === current,
                   "hover:shadow-elevation-card-rest transition-shadow ease-in-out duration-150":
-                    v !== current,
+                    v !== current && !disabledValue,
                 }
               )}
-              disabled={disabled}
+              style={{
+                opacity: disabledValue ? 0.45 : 1,
+                cursor: disabledValue ? "not-allowed" : "pointer",
+              }}
+              disabled={disabledValue}
               data-testid="option-button"
             >
               {v}

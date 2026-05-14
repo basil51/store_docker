@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { SITE_NAME } from "@lib/constants/brand"
 import { getCollectionByHandle, listCollections } from "@lib/data/collections"
 import { listLocales } from "@lib/data/locales"
 import { listRegions } from "@lib/data/regions"
@@ -26,6 +27,8 @@ type Props = {
     sortBy?: SortOptions
   }>
 }
+
+export const dynamic = "force-dynamic"
 
 export const PRODUCT_LIMIT = 12
 
@@ -73,8 +76,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
-  const title = `${collection.title} | NEXMART`
-  const description = `Explore the ${collection.title} collection at NEXMART — curated tech products with fast shipping.`
+  const title = `${collection.title} | ${SITE_NAME}`
+  const description = `Explore the ${collection.title} collection at ${SITE_NAME} — curated tech products with fast shipping.`
   const path = buildLocalizedPath(params.countryCode, "collections", params.handle)
   const canonicalUrl = buildCanonicalUrl(path)
   const image = getSeoMetadataImage(
@@ -90,7 +93,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     },
     openGraph: {
       type: "website",
-      siteName: "NEXMART",
+      siteName: SITE_NAME,
       title,
       description,
       url: canonicalUrl,
@@ -144,7 +147,7 @@ export default async function CollectionPage(props: Props) {
     ]),
     buildCollectionPageStructuredData({
       name: collection.title,
-      description: `Explore the ${collection.title} collection at NEXMART — curated tech products with fast shipping.`,
+      description: `Explore the ${collection.title} collection at ${SITE_NAME} — curated tech products with fast shipping.`,
       url: canonicalUrl,
       image: collectionImage,
     }),

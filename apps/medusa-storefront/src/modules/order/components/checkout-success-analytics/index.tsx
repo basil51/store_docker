@@ -4,7 +4,7 @@ import { trackCheckoutPlaceOrderSuccess } from "@lib/util/analytics"
 import { useEffect } from "react"
 
 const getStorageKey = (orderId: string) =>
-  `nexmart:checkout-success:tracked:${orderId}`
+  `silkroad-tec:checkout-success:tracked:${orderId}`
 
 const CheckoutSuccessAnalytics = ({
   orderId,

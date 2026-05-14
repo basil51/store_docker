@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 
+import { SITE_NAME_PRIMARY, SITE_NAME_SECONDARY } from "@lib/constants/brand"
 import { retrieveCustomer } from "@lib/data/customer"
 import { getLocale } from "@lib/data/locale-actions"
 import { listLocales } from "@lib/data/locales"
@@ -50,11 +51,23 @@ export default async function Nav() {
             data-testid="nav-store-link"
           >
             <span
-              className="font-syne text-xl font-extrabold tracking-widest leading-none"
-              style={{ letterSpacing: "3px" }}
+              dir="ltr"
+              lang="en"
+              className="flex items-center gap-2 font-syne text-base small:text-lg font-extrabold leading-none"
+              style={{ letterSpacing: "0.08em", unicodeBidi: "isolate" }}
             >
-              <span style={{ color: "var(--text)" }}>NEX</span>
-              <span style={{ color: "var(--teal)" }}>MART</span>
+              <span style={{ color: "var(--text)" }}>{SITE_NAME_PRIMARY}</span>
+              <span
+                className="rounded-full px-2 py-1 text-[10px] small:text-[11px] font-extrabold"
+                style={{
+                  color: "var(--teal)",
+                  background: "rgba(0, 229, 200, 0.08)",
+                  border: "1px solid rgba(0, 229, 200, 0.24)",
+                  letterSpacing: "0.08em",
+                }}
+              >
+                {SITE_NAME_SECONDARY}
+              </span>
               <span
                 className="inline-block w-2 h-2 rounded-full align-middle"
                 style={{

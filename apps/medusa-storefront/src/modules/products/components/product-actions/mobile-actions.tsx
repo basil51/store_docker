@@ -18,7 +18,9 @@ type MobileActionsProps = {
   variant?: HttpTypes.StoreProductVariant
   options: Record<string, string | undefined>
   updateOptions: (title: string, value: string) => void
+  isOptionValueDisabled: (optionId: string, value: string) => boolean
   inStock?: boolean
+  hasVariantPrice: boolean
   handleAddToCart: () => void
   handleWhatsAppOrder: () => void
   cartMode: "standard" | "whatsapp" | "both"
@@ -33,7 +35,9 @@ const MobileActions: React.FC<MobileActionsProps> = ({
   variant,
   options,
   updateOptions,
+  isOptionValueDisabled,
   inStock,
+  hasVariantPrice,
   handleAddToCart,
   handleWhatsAppOrder,
   cartMode,
@@ -58,8 +62,10 @@ const MobileActions: React.FC<MobileActionsProps> = ({
     }
     const { variantPrice, cheapestPrice } = price
 
-    return variantPrice || cheapestPrice || null
+    return variant ? variantPrice || null : cheapestPrice || null
   }, [price])
+
+  const canPurchase = !!variant && !!inStock && hasVariantPrice
 
   const isSimple = isSimpleProduct(product)
 
@@ -133,7 +139,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
               </Button>}
               <Button
                 onClick={cartMode === "whatsapp" ? handleWhatsAppOrder : handleAddToCart}
-                disabled={!inStock || !variant}
+                disabled={!canPurchase}
                 className="w-full"
                 isLoading={isAdding}
                 data-testid="mobile-cart-button"
@@ -141,19 +147,19 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                 {cartMode === "whatsapp"
                   ? !variant
                     ? t("commonSelectVariant")
-                    : !inStock
+                    : !canPurchase
                     ? t("commonOutOfStock")
                     : t("productActionsOrderOnWhatsApp")
                   : !variant
                   ? t("commonSelectVariant")
-                  : !inStock
+                  : !canPurchase
                   ? t("commonOutOfStock")
                   : t("commonAddToCart")}
               </Button>
               {showWhatsApp && cartMode !== "whatsapp" && (
                 <Button
                   onClick={handleWhatsAppOrder}
-                  disabled={!inStock || !variant}
+                  disabled={!canPurchase}
                   className="w-full"
                   style={{ background: "#25D366", color: "#052e16" }}
                 >
@@ -222,6 +228,9 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                                 updateOption={updateOptions}
                                 title={option.title ?? ""}
                                 disabled={optionsDisabled}
+                                isValueDisabled={(value) =>
+                                  isOptionValueDisabled(option.id, value)
+                                }
                               />
                             </div>
                           )

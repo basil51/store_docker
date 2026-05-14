@@ -2,8 +2,14 @@ import { HttpTypes } from "@medusajs/types"
 import { getPercentageDiff } from "./get-percentage-diff"
 import { convertToLocale } from "./money"
 
+export const hasVariantPrice = (
+  variant?: Pick<HttpTypes.StoreProductVariant, "calculated_price"> | null
+) =>
+  typeof variant?.calculated_price?.calculated_amount === "number" &&
+  Number.isFinite(variant.calculated_price.calculated_amount)
+
 export const getPricesForVariant = (variant: any) => {
-  if (!variant?.calculated_price?.calculated_amount) {
+  if (!hasVariantPrice(variant)) {
     return null
   }
 
@@ -44,11 +50,11 @@ export function getProductPrice({
     }
 
     const cheapestVariant: any = product.variants
-      .filter((v: any) => !!v.calculated_price)
+      .filter((variant) => hasVariantPrice(variant))
       .sort((a: any, b: any) => {
         return (
-          a.calculated_price.calculated_amount -
-          b.calculated_price.calculated_amount
+          (a.calculated_price?.calculated_amount ?? Number.MAX_SAFE_INTEGER) -
+          (b.calculated_price?.calculated_amount ?? Number.MAX_SAFE_INTEGER)
         )
       })[0]
 

@@ -1,5 +1,6 @@
 import { listCategories } from "@lib/data/categories"
 import { listCollections } from "@lib/data/collections"
+import { SITE_NAME_PRIMARY, SITE_NAME_SECONDARY } from "@lib/constants/brand"
 import { getLocale } from "@lib/data/locale-actions"
 import { getUiCopy } from "@lib/ui-copy"
 import { Text, clx } from "@medusajs/ui"
@@ -28,10 +29,11 @@ export default async function Footer() {
           {/* Brand */}
           <div className="max-w-xs space-y-4">
             <p
-              className="font-syne text-xs font-bold uppercase tracking-widest"
+              className="font-syne text-xs font-bold tracking-widest"
               style={{ color: "var(--teal)" }}
             >
-              NEX<span style={{ color: "var(--text-muted)" }}>MART</span>
+              {SITE_NAME_PRIMARY}
+              <span style={{ color: "var(--text-muted)" }}>{SITE_NAME_SECONDARY}</span>
             </p>
             <p className="text-2xl font-bold leading-snug" style={{ color: "var(--text)" }}>
               {t("footerHeadline")}

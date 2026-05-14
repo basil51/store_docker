@@ -8,6 +8,7 @@ import PromoBanners from "@modules/home/components/promo-banners"
 import BrandStrip from "@modules/home/components/brand-strip"
 import { listCollections } from "@lib/data/collections"
 import { listCategories } from "@lib/data/categories"
+import { SITE_NAME } from "@lib/constants/brand"
 import { getLocale } from "@lib/data/locale-actions"
 import { listLocales } from "@lib/data/locales"
 import { listProducts } from "@lib/data/products"
@@ -24,16 +25,20 @@ import {
   getTwitterImage,
 } from "@lib/util/seo"
 
-const SITE_NAME = "NEXMART"
+const DEFAULT_REGION = (process.env.NEXT_PUBLIC_DEFAULT_REGION || "us").toLowerCase()
+const HOME_PAGE_TITLE = "Silk Road Electronics | Web, Computers, Phones & Tech Store"
+
+const getHomeCanonicalPath = (countryCode: string) =>
+  countryCode.toLowerCase() === DEFAULT_REGION ? "" : buildLocalizedPath(countryCode)
 
 export async function generateMetadata(props: {
   params: Promise<{ countryCode: string }>
 }): Promise<Metadata> {
   const params = await props.params
   const [locale, locales] = await Promise.all([getLocale(), listLocales()])
-  const title = `${SITE_NAME} - ${getUiCopy(locale, "metaHomeTitleSuffix")}`
+  const title = HOME_PAGE_TITLE
   const description = getUiCopy(locale, "metaHomeDescription")
-  const path = buildLocalizedPath(params.countryCode)
+  const path = getHomeCanonicalPath(params.countryCode)
   const canonicalUrl = buildCanonicalUrl(path)
 
   return {
@@ -86,7 +91,7 @@ export default async function Home(props: {
   const productCount = productsData.response.count
   const collectionCount = collections.length
   const categoryCount = categories.filter((c) => !c.parent_category_id).length
-  const path = buildLocalizedPath(countryCode)
+  const path = getHomeCanonicalPath(countryCode)
   const canonicalUrl = buildCanonicalUrl(path)
   const structuredData = serializeStructuredData([
     buildWebsiteStructuredData({

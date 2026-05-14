@@ -19,7 +19,7 @@ export type PresetPurchaseAnalyticsEntry = {
 }
 
 const getStorageKey = (orderId: string) =>
-  `nexmart:preset-purchased:tracked:${orderId}`
+  `silkroad-tec:preset-purchased:tracked:${orderId}`
 
 const PresetPurchaseAnalytics = ({
   orderId,

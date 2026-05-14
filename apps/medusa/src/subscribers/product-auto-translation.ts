@@ -1,10 +1,14 @@
 import { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { Modules } from "@medusajs/framework/utils"
 import {
+  buildProductTranslationSourceSignature,
+  buildProductTranslationUpdate,
   detectProductSourceLocale,
+  getPopulatedTranslationFieldKeys,
   getMissingProductTranslationLocales,
-  mergeProductTranslationFields,
+  pickProductReference,
   resolveAutoTranslationConfig,
+  shouldSyncProductTranslation,
   translateProductFieldsWithAi,
 } from "../shared/product-auto-translation"
 
@@ -24,6 +28,7 @@ type TranslationLike = {
   id: string
   locale_code?: string | null
   translations?: Record<string, unknown> | null
+  reference?: string | null
 }
 
 const normalizeLocaleCode = (value: unknown) =>
@@ -99,59 +104,116 @@ export default async function productAutoTranslationSubscriber({
     availableLocales: config.targetLocales,
     fallbackLocale: config.defaultSourceLocale,
   })
-
-  const existingTranslations = (await translationModule.listTranslations({
-    reference: "product",
-    reference_id: product.id,
-  })) as TranslationLike[]
-
-  const missingLocales = getMissingProductTranslationLocales({
-    sourceLocale,
-    targetLocales: config.targetLocales,
-    existingTranslations,
+  const reference = await pickProductReference(translationModule)
+  const requiredFieldKeys = getPopulatedTranslationFieldKeys({
+    entity: product as Record<string, unknown>,
+    fieldKeys: ["title", "subtitle", "description"],
   })
 
-  for (const localeCode of missingLocales) {
+  if (!requiredFieldKeys.length) {
+    return
+  }
+
+  const sourceSignature = buildProductTranslationSourceSignature({
+    product,
+    sourceLocale,
+  })
+
+  const existingTranslations = (await translationModule.listTranslations({
+    reference,
+    reference_id: product.id,
+  })) as TranslationLike[]
+  const legacyTranslations =
+    reference === "product"
+      ? []
+      : ((await translationModule.listTranslations({
+          reference: "product",
+          reference_id: product.id,
+        })) as TranslationLike[])
+
+  const withReference = (entries: TranslationLike[], entryReference: string) =>
+    entries.map((entry) => ({ ...entry, reference: entryReference }))
+
+  const resolvedTranslations = withReference(existingTranslations, reference)
+  const fallbackTranslations = withReference(legacyTranslations, "product")
+
+  const findTranslationForLocale = (entries: TranslationLike[], localeCode: string) => {
+    const normalizedLocale = normalizeLocaleCode(localeCode)
+    const localeFamily = getLocaleFamily(localeCode)
+
+    return (
+      entries.find((entry) => normalizeLocaleCode(entry.locale_code) === normalizedLocale) ||
+      entries.find((entry) => getLocaleFamily(entry.locale_code) === localeFamily) ||
+      null
+    )
+  }
+
+  const localesToSync = getMissingProductTranslationLocales({
+    sourceLocale,
+    targetLocales: config.targetLocales,
+    existingTranslations: [...resolvedTranslations, ...fallbackTranslations],
+    requiredFieldKeys,
+  }).concat(
+    config.targetLocales.filter((localeCode) => {
+      const existingTranslation =
+        findTranslationForLocale(resolvedTranslations, localeCode) ||
+        findTranslationForLocale(fallbackTranslations, localeCode)
+
+      return shouldSyncProductTranslation({
+        translation: existingTranslation,
+        sourceSignature,
+        requiredFieldKeys,
+      })
+    })
+  )
+
+  const uniqueLocalesToSync = [...new Set(localesToSync)].filter((localeCode) => {
+    const normalizedLocale = normalizeLocaleCode(localeCode)
+    const localeFamily = getLocaleFamily(localeCode)
+    const sourceFamily = getLocaleFamily(sourceLocale)
+
+    return (
+      Boolean(normalizedLocale) &&
+      normalizedLocale !== normalizeLocaleCode(sourceLocale) &&
+      localeFamily !== sourceFamily
+    )
+  })
+
+  for (const localeCode of uniqueLocalesToSync) {
     await ensureLocale({
       translationModule,
       existingLocales: locales,
       localeCode,
     })
 
-    const existingTranslation = existingTranslations.find(
-      (entry) => entry.locale_code?.trim().toLowerCase() === localeCode
-    )
+    const existingTranslation = findTranslationForLocale(resolvedTranslations, localeCode)
+    const legacyTranslation = findTranslationForLocale(fallbackTranslations, localeCode)
+    const currentTranslation = existingTranslation ?? legacyTranslation
     const generated = await translateProductFieldsWithAi({
       product,
       sourceLocale,
       targetLocale: localeCode,
       config,
     })
-    const merged = mergeProductTranslationFields({
-      existing: existingTranslation,
+
+    const nextTranslations = buildProductTranslationUpdate({
+      existing: currentTranslation,
       generated,
+      sourceLocale,
+      sourceSignature,
     })
 
     if (existingTranslation) {
       await translationModule.updateTranslations({
         id: existingTranslation.id,
-        translations: {
-          ...(existingTranslation.translations ?? {}),
-          title: merged.title,
-          subtitle: merged.subtitle,
-          description: merged.description,
-        },
+        translations: nextTranslations,
       })
     } else {
       await translationModule.createTranslations({
-        reference: "product",
+        reference,
         reference_id: product.id,
         locale_code: localeCode,
-        translations: {
-          title: merged.title,
-          subtitle: merged.subtitle,
-          description: merged.description,
-        },
+        translations: nextTranslations,
       })
     }
   }

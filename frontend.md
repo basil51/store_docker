@@ -1,4 +1,4 @@
-# Frontend Roadmap — NEXMART-style Dark Theme
+# Frontend Roadmap — silkroad-tec-style Dark Theme
 
 Reference design: `modern-store.html`  
 Stack: Next.js 15 (App Router) · Tailwind CSS · Medusa JS SDK
@@ -241,11 +241,11 @@ Current status: **Phase 20** (SEO & performance) is next.
 - [x] `next/font` with `display: swap` — already set on Syne + DM Sans in `app/layout.tsx` from Phase 1
 - [x] `next/image` for all product images — `Thumbnail` component uses `<Image fill quality={60} sizes="...">` throughout
 - [x] Opengraph metadata per product / category page:
-  - **Home** (`page.tsx`) — `og:type website`, NEXMART site name, site description
+  - **Home** (`page.tsx`) — `og:type website`, silkroad-tec site name, site description
   - **Store** (`store/page.tsx`) — full OG + Twitter card
-  - **Product detail** (`products/[handle]/page.tsx`) — NEXMART branding, `product.description` trimmed to 160 chars, `og:image` from `product.thumbnail`, Twitter large-image card
-  - **Category** (`categories/[...category]/page.tsx`) — NEXMART title, category description, OG + Twitter
-  - **Collection** (`collections/[handle]/page.tsx`) — NEXMART title + description, OG + Twitter
+  - **Product detail** (`products/[handle]/page.tsx`) — silkroad-tec branding, `product.description` trimmed to 160 chars, `og:image` from `product.thumbnail`, Twitter large-image card
+  - **Category** (`categories/[...category]/page.tsx`) — silkroad-tec title, category description, OG + Twitter
+  - **Collection** (`collections/[handle]/page.tsx`) — silkroad-tec title + description, OG + Twitter
 - [x] Sitemap (`next-sitemap.js`) — `siteUrl` now uses `NEXT_PUBLIC_BASE_URL` first, then `NEXT_PUBLIC_VERCEL_URL`, then localhost fallback
 
 ✅ **All 20 phases complete.**

@@ -58,6 +58,7 @@ const Addresses = ({
         </h2>
         {!isOpen && cart?.shipping_address && (
           <button
+            type="button"
             onClick={handleEdit}
             className="text-sm font-medium transition-colors"
             style={{ color: "var(--teal)" }}

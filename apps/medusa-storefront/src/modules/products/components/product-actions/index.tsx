@@ -3,7 +3,7 @@
 import { addToCart } from "@lib/data/cart"
 import { useCurrency } from "@lib/context/currency-context"
 import { useIntersection } from "@lib/hooks/use-in-view"
-import { getProductPrice } from "@lib/util/get-product-price"
+import { getProductPrice, hasVariantPrice } from "@lib/util/get-product-price"
 import {
   trackPresetAddedToCart,
   trackPresetSelected,
@@ -110,14 +110,46 @@ export default function ProductActions({
     [product, storeSettings?.variantCombinationDefaultsByType]
   )
 
+  const firstPricedVariant = useMemo(
+    () => product.variants?.find((variant) => hasVariantPrice(variant)),
+    [product.variants]
+  )
+
+  const selectedPresetVariant = useMemo(() => {
+    if (!selectedPresetKey) {
+      return undefined
+    }
+
+    return validVariantCombinations.find(
+      (combination) =>
+        combination.key === selectedPresetKey &&
+        hasVariantPrice(combination.matchingVariant)
+    )?.matchingVariant
+  }, [selectedPresetKey, validVariantCombinations])
+
+  const preferredPricedVariant = useMemo(() => {
+    return hasVariantPrice(preferredVariantCombination?.matchingVariant)
+      ? preferredVariantCombination?.matchingVariant
+      : undefined
+  }, [preferredVariantCombination])
+
   // If there is only 1 variant, preselect the options
   useEffect(() => {
     const presetVariant = selectedVariantId
       ? product.variants?.find((variant) => variant.id === selectedVariantId)
       : undefined
 
-    if (presetVariant) {
-      const variantOptions = optionsAsKeymap(presetVariant.options)
+    const initialVariant = hasVariantPrice(presetVariant)
+      ? presetVariant
+      : selectedPresetVariant ||
+        preferredPricedVariant ||
+        ((product.variants?.length ?? 0) === 1 && hasVariantPrice(product.variants?.[0])
+          ? product.variants?.[0]
+          : undefined) ||
+        firstPricedVariant
+
+    if (initialVariant) {
+      const variantOptions = optionsAsKeymap(initialVariant.options)
 
       setOptions((current) =>
         isEqual(current, variantOptions) ? current : variantOptions
@@ -126,15 +158,14 @@ export default function ProductActions({
       return
     }
 
-    if (product.variants?.length === 1) {
-      const variantOptions = optionsAsKeymap(product.variants[0].options)
-      setOptions((current) =>
-        isEqual(current, variantOptions) ? current : variantOptions
-      )
-    }
-
     setDidInitializeOptionSelection(true)
-  }, [product.variants, selectedVariantId])
+  }, [
+    firstPricedVariant,
+    preferredPricedVariant,
+    product.variants,
+    selectedPresetVariant,
+    selectedVariantId,
+  ])
 
   const normalizedOptions = useMemo(
     () =>
@@ -192,6 +223,28 @@ export default function ProductActions({
       return isEqual(variantOptions, normalizedOptions)
     })
   }, [normalizedOptions, product.variants])
+
+  const isOptionValueDisabled = (optionId: string, value: string) => {
+    return !product.variants?.some((variant) => {
+      if (!hasVariantPrice(variant)) {
+        return false
+      }
+
+      const variantOptions = optionsAsKeymap(variant.options)
+
+      if (variantOptions[optionId] !== value) {
+        return false
+      }
+
+      return Object.entries(normalizedOptions).every(([currentOptionId, currentValue]) => {
+        if (!currentValue || currentOptionId === optionId) {
+          return true
+        }
+
+        return variantOptions[currentOptionId] === currentValue
+      })
+    })
+  }
 
   // update the options when a variant is selected
   const setOptionValue = (optionId: string, value: string) => {
@@ -305,6 +358,8 @@ export default function ProductActions({
     [selectedVariant, stockMode]
   )
 
+  const hasSelectedVariantPrice = hasVariantPrice(selectedVariant)
+
   const maxOrderQuantity = useMemo(() => {
     return getVariantMaxOrderQuantity(selectedVariant, stockMode)
   }, [selectedVariant, stockMode])
@@ -335,8 +390,8 @@ export default function ProductActions({
       return null
     }
 
-    return price.variantPrice || price.cheapestPrice || null
-  }, [price])
+    return selectedVariant ? price.variantPrice || null : price.cheapestPrice || null
+  }, [price, selectedVariant])
 
   const freeShippingThreshold = storeSettings?.freeShippingThreshold
   const showFreeShippingTeaser =
@@ -353,9 +408,12 @@ export default function ProductActions({
     !!storeSettings?.whatsappNumber &&
     (storeSettings.cartMode === "whatsapp" || storeSettings.cartMode === "both")
 
+  const canPurchaseSelectedVariant =
+    !!selectedVariant && hasSelectedVariantPrice && inStock && isValidVariant
+
   // add the selected variant to the cart
   const handleAddToCart = async () => {
-    if (!selectedVariant?.id) return null
+    if (!selectedVariant?.id || !hasSelectedVariantPrice) return null
 
     setIsAdding(true)
 
@@ -493,7 +551,9 @@ export default function ProductActions({
               <div className="grid grid-cols-1 gap-3">
                 {guidedVariantCombinations.map((combination) => {
                   const isActive = activeVariantCombination?.key === combination.key
-                  const isCombinationAvailable = !!combination.matchingVariant
+                  const isCombinationAvailable = hasVariantPrice(
+                    combination.matchingVariant
+                  )
 
                   return (
                     <button
@@ -660,6 +720,9 @@ export default function ProductActions({
                       title={option.title ?? ""}
                       data-testid="product-options"
                       disabled={!!disabled || isAdding}
+                      isValueDisabled={(value) =>
+                        isOptionValueDisabled(option.id, value)
+                      }
                     />
                   </div>
                 )
@@ -676,7 +739,7 @@ export default function ProductActions({
           defaultStockMode={storeSettings?.defaultStockMode}
         />
 
-        {selectedVariant ? (
+        {selectedVariant && hasSelectedVariantPrice ? (
           <div
             className="flex items-center justify-between rounded-2xl p-4"
             style={{
@@ -746,7 +809,7 @@ export default function ProductActions({
           </div>
         ) : null}
 
-        {showWhatsApp && selectedVariant ? (
+        {showWhatsApp && selectedVariant && hasSelectedVariantPrice ? (
           <div
             className="rounded-2xl p-4"
             style={{
@@ -818,29 +881,27 @@ export default function ProductActions({
           <button
             onClick={handleAddToCart}
             disabled={
-              !inStock ||
-              !selectedVariant ||
+              !canPurchaseSelectedVariant ||
               !!disabled ||
-              isAdding ||
-              !isValidVariant
+              isAdding
             }
             className="h-12 w-full rounded-full text-sm font-bold transition-all duration-200 hover:-translate-y-0.5"
             style={{
               background:
-                !inStock || !isValidVariant || !selectedVariant
+                !canPurchaseSelectedVariant
                   ? "var(--surface2)"
                   : "var(--teal)",
               color:
-                !inStock || !isValidVariant || !selectedVariant
+                !canPurchaseSelectedVariant
                   ? "var(--text-dim)"
                   : "#000",
               boxShadow:
-                !inStock || !isValidVariant || !selectedVariant
+                !canPurchaseSelectedVariant
                   ? "none"
                   : "var(--glow-teal)",
               border: "none",
               cursor:
-                !inStock || !selectedVariant || disabled || isAdding || !isValidVariant
+                !canPurchaseSelectedVariant || disabled || isAdding
                   ? "not-allowed"
                   : "pointer",
             }}
@@ -850,7 +911,7 @@ export default function ProductActions({
               ? t("commonAdding")
               : !selectedVariant && Object.keys(normalizedOptions).length === 0
               ? t("commonSelectVariant")
-              : !inStock || !isValidVariant
+              : !canPurchaseSelectedVariant
               ? t("commonOutOfStock")
               : t("commonAddToCart")}
           </button>
@@ -860,25 +921,23 @@ export default function ProductActions({
           <button
             onClick={handleWhatsAppOrder}
             disabled={
-              !inStock ||
-              !selectedVariant ||
+              !canPurchaseSelectedVariant ||
               !!disabled ||
-              isAdding ||
-              !isValidVariant
+              isAdding
             }
             className="h-12 w-full rounded-full text-sm font-bold transition-all duration-200 hover:-translate-y-0.5"
             style={{
               background:
-                !inStock || !isValidVariant || !selectedVariant
+                !canPurchaseSelectedVariant
                   ? "var(--surface2)"
                   : "#25D366",
               color:
-                !inStock || !isValidVariant || !selectedVariant
+                !canPurchaseSelectedVariant
                   ? "var(--text-dim)"
                   : "#052e16",
               border: "none",
               cursor:
-                !inStock || !selectedVariant || disabled || isAdding || !isValidVariant
+                !canPurchaseSelectedVariant || disabled || isAdding
                   ? "not-allowed"
                   : "pointer",
             }}
@@ -886,7 +945,7 @@ export default function ProductActions({
           >
             {!selectedVariant && Object.keys(normalizedOptions).length === 0
               ? t("commonSelectVariant")
-              : !inStock || !isValidVariant
+              : !canPurchaseSelectedVariant
               ? t("commonOutOfStock")
               : t("productActionsOrderOnWhatsApp")}
           </button>
@@ -896,7 +955,9 @@ export default function ProductActions({
           variant={selectedVariant}
           options={options}
           updateOptions={setOptionValue}
+          isOptionValueDisabled={isOptionValueDisabled}
           inStock={inStock}
+          hasVariantPrice={hasSelectedVariantPrice}
           handleAddToCart={handleAddToCart}
           handleWhatsAppOrder={handleWhatsAppOrder}
           cartMode={storeSettings?.cartMode ?? "standard"}

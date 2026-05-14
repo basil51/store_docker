@@ -1263,7 +1263,7 @@ function ProductMetadataWidget({ data }: ProductWidgetProps) {
 
   return (
     <div style={containerStyle}>
-      <h2 style={headingStyle}>NEXMART Metadata</h2>
+      <h2 style={headingStyle}>silkroad-tec Metadata</h2>
 
       <div style={gridStyle}>
         {/* Badge */}

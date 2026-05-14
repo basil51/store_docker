@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 import { updateLocale } from "@lib/data/locale-actions"
 import { Locale } from "@lib/data/locales"
@@ -37,6 +37,8 @@ const LanguageQaSwitch = ({
   const [isPending, startTransition] = useTransition()
   const [open, setOpen] = useState(false)
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
   const wrapperRef = useRef<HTMLDivElement>(null)
 
   const options = useMemo<LanguageOption[]>(() => {
@@ -105,7 +107,14 @@ const LanguageQaSwitch = ({
 
     startTransition(async () => {
       await updateLocale(nextLocale)
-      router.refresh()
+
+      const nextParams = new URLSearchParams(searchParams?.toString() ?? "")
+      nextParams.set("locale", normalizeLocaleCode(nextLocale))
+
+      const nextQuery = nextParams.toString()
+      const nextHref = nextQuery ? `${pathname}?${nextQuery}` : pathname
+
+      router.replace(nextHref)
     })
   }
 

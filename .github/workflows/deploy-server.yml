@@ -1,0 +1,87 @@
+name: deploy-server
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to deploy
+        required: false
+        default: main
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: deploy-server-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Start SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+
+      - name: Add server to known_hosts
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          if [[ -n "$DEPLOY_KNOWN_HOSTS" ]]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "${DEPLOY_PORT:-22}" "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          fi
+
+      - name: Deploy application
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_REF: ${{ github.event.inputs.ref || github.ref_name }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" "REF='$DEPLOY_REF' DEPLOY_DIR='$DEPLOY_PATH' bash -s" <<'EOF'
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          git fetch origin "$REF"
+          git checkout "$REF"
+          git pull --ff-only origin "$REF"
+          docker compose -f docker-compose.server.yml -f docker-compose.deploy.yml up -d --build
+          docker compose -f docker-compose.server.yml -f docker-compose.deploy.yml ps
+          EOF
+
+      - name: Verify public endpoints
+        env:
+          PUBLIC_ADMIN_URL: ${{ vars.PUBLIC_ADMIN_URL || 'https://admin.silkroad-tec.com/app' }}
+          PUBLIC_API_HEALTH_URL: ${{ vars.PUBLIC_API_HEALTH_URL || 'https://api.silkroad-tec.com/health' }}
+          PUBLIC_MEDIA_URL: ${{ vars.PUBLIC_MEDIA_URL || 'https://media.silkroad-tec.com/medusa' }}
+          PUBLIC_STOREFRONT_URL: ${{ vars.PUBLIC_STOREFRONT_URL || 'https://silkroad-tec.com' }}
+        run: |
+          node - <<'NODE'
+          ;(async () => {
+            const urls = [
+              process.env.PUBLIC_STOREFRONT_URL,
+              process.env.PUBLIC_ADMIN_URL,
+              process.env.PUBLIC_API_HEALTH_URL,
+              process.env.PUBLIC_MEDIA_URL,
+            ].filter(Boolean)
+
+            for (const url of urls) {
+              const response = await fetch(url, { redirect: "manual" })
+              if (!response.ok) {
+                throw new Error(`${url} returned ${response.status}`)
+              }
+              console.log(`${url} -> ${response.status}`)
+            }
+          })().catch((error) => {
+            console.error(error.message)
+            process.exit(1)
+          })
+          NODE

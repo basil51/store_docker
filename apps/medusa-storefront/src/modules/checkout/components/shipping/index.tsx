@@ -188,6 +188,7 @@ const Shipping: React.FC<ShippingProps> = ({
         </h2>
         {!isOpen && cart?.shipping_address && cart?.billing_address && cart?.email && (
           <button
+            type="button"
             onClick={handleEdit}
             className="text-sm font-medium transition-colors"
             style={{ color: "var(--teal)" }}
@@ -443,6 +444,7 @@ const Shipping: React.FC<ShippingProps> = ({
               data-testid="delivery-option-error-message"
             />
             <button
+              type="button"
               className="btn-primary mt-4"
               onClick={handleSubmit}
               disabled={isLoading || !hasSelectedShippingMethod}

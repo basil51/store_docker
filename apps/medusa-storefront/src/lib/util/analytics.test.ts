@@ -1,9 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
-import {
-  trackSearchResultsViewed,
-  trackSearchSubmitted,
-} from "./analytics"
+import { trackSearchResultsViewed, trackSearchSubmitted } from "./analytics"
 
 const FIXED_TIMESTAMP = "2026-05-06T12:34:56.000Z"
 
@@ -80,7 +77,7 @@ describe("search analytics client helpers", () => {
 
     expect(mocks.dispatchEvent).toHaveBeenCalledTimes(1)
     expect(mocks.dispatchEvent.mock.calls[0]?.[0]).toMatchObject({
-      type: "nexmart:analytics",
+      type: "silkroad-tec:analytics",
       detail: {
         event: "search_submitted",
         query: "gaming laptop",
@@ -91,19 +88,8 @@ describe("search analytics client helpers", () => {
       },
     })
 
-    const windowStub = globalThis.window as Window & {
-      dataLayer: Array<Record<string, unknown>>
-    }
-    expect(windowStub.dataLayer).toEqual([
-      {
-        event: "search_submitted",
-        query: "gaming laptop",
-        locale: "en",
-        source: "nav",
-        occurred_at: FIXED_TIMESTAMP,
-        timestamp: FIXED_TIMESTAMP,
-      },
-    ])
+    const windowStub = globalThis.window as Window & { dataLayer: Array<unknown> }
+    expect(windowStub.dataLayer).toEqual([])
     expect(mocks.gtag).toHaveBeenCalledWith("event", "search_submitted", {
       query: "gaming laptop",
       locale: "en",
@@ -133,6 +119,32 @@ describe("search analytics client helpers", () => {
     })
   })
 
+  it("falls back to dataLayer buffering when gtag is not available yet", () => {
+    vi.stubGlobal("window", {
+      dispatchEvent: mocks.dispatchEvent,
+      dataLayer: [],
+    })
+
+    trackSearchSubmitted({
+      query: "gaming laptop",
+      locale: "en",
+      source: "nav",
+    })
+
+    const windowStub = globalThis.window as Window & { dataLayer: Array<unknown> }
+
+    expect(windowStub.dataLayer).toEqual([
+      {
+        event: "search_submitted",
+        query: "gaming laptop",
+        locale: "en",
+        source: "nav",
+        occurred_at: FIXED_TIMESTAMP,
+        timestamp: FIXED_TIMESTAMP,
+      },
+    ])
+  })
+
   it("wraps search_results_viewed recovery payloads and preserves recovery metadata", () => {
     trackSearchResultsViewed({
       query: "Monitor Stand",
@@ -147,7 +159,7 @@ describe("search analytics client helpers", () => {
 
     expect(mocks.dispatchEvent).toHaveBeenCalledTimes(1)
     expect(mocks.dispatchEvent.mock.calls[0]?.[0]).toMatchObject({
-      type: "nexmart:analytics",
+      type: "silkroad-tec:analytics",
       detail: {
         event: "search_results_viewed",
         query: "Monitor Stand",

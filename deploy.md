@@ -2,7 +2,7 @@
 
 This project does not need a long rewrite for the VPS.
 
-Because your server is also Ubuntu and the app is already running with Docker + Traefik locally, the production deployment is mainly:
+Because your server is als o Ubuntu and the app is already running with Docker + Traefik locally, the production deployment is mainly:
 
 1. switching local domains to the real domain
 2. switching HTTP Traefik routes to HTTPS
@@ -314,17 +314,37 @@ If it already exists, Docker will tell you and you can continue.
 
 Create on the server only:
 
+- `.env` at the repo root for Docker Compose infrastructure variables
 - `apps/medusa/.env.production`
 - `apps/medusa-storefront/.env.production`
 
 Do not download them from GitHub if they contain real secrets.
+
+The root `.env` is the correct place for Compose-level values such as:
+
+- `COMPOSE_PROJECT_NAME`
+- `POSTGRES_USER`
+- `POSTGRES_PASSWORD`
+- `POSTGRES_DB`
+- `MINIO_ROOT_USER`
+- `MINIO_ROOT_PASSWORD`
+
+The app-specific runtime secrets stay in `apps/medusa/.env.production` and `apps/medusa-storefront/.env.production`.
+
+For repeat deploys from the repo root, you can use:
+
+```bash
+pnpm run deploy:config
+pnpm run deploy:server
+pnpm run deploy:storefront
+```
 
 ### 8. Start the stack
 
 If you created server-specific compose files, the command should look like this:
 
 ```bash
-docker compose -f docker-compose.server.yml -f docker-compose.deploy.yml up -d --build
+pnpm run deploy:server
 ```
 
 If your server deploy still uses the current project split, make sure the command includes both the base infra file and the server deploy overlay.
@@ -334,7 +354,7 @@ If your server deploy still uses the current project split, make sure the comman
 Create the admin user:
 
 ```bash
-docker compose -f docker-compose.server.yml -f docker-compose.deploy.yml exec medusa pnpm exec medusa user -e admin@silkroad-tec.com -p '<strong-password>'
+docker compose --env-file .env -f docker-compose.server.yml -f docker-compose.deploy.yml exec medusa pnpm exec medusa user -e admin@silkroad-tec.com -p '<strong-password>'
 ```
 
 Then:
@@ -347,7 +367,7 @@ Then:
 Restart example:
 
 ```bash
-docker compose -f docker-compose.server.yml -f docker-compose.deploy.yml up -d --build storefront
+pnpm run deploy:storefront
 ```
 
 ### 10. If you want the same local data on the server
@@ -401,7 +421,7 @@ Normal update flow should be short:
 ```bash
 cd /opt/silkroad-tec
 git pull
-docker compose -f docker-compose.server.yml -f docker-compose.deploy.yml up -d --build
+pnpm run deploy:server
 ```
 
 ## Summary

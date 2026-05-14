@@ -1,4 +1,5 @@
 import { getStorefrontSettings } from "@lib/data/currency"
+import { SITE_NAME } from "@lib/constants/brand"
 import { getLocale } from "@lib/data/locale-actions"
 import { normalizeUiLocale, type UiLocale } from "@lib/ui-copy"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -21,7 +22,7 @@ type ContactPageCopy = {
 
 const CONTACT_PAGE_COPY: Record<UiLocale, ContactPageCopy> = {
   en: {
-    metaTitle: "Contact Us | NEXMART",
+    metaTitle: `Contact Us | ${SITE_NAME}`,
     metaDescription: "Reach support or start a returns request.",
     eyebrow: "Support",
     title: "Contact us",
@@ -38,7 +39,7 @@ const CONTACT_PAGE_COPY: Record<UiLocale, ContactPageCopy> = {
     browseCta: "Browse the catalog",
   },
   ar: {
-    metaTitle: "اتصل بنا | NEXMART",
+    metaTitle: `اتصل بنا | ${SITE_NAME}`,
     metaDescription: "تواصل مع الدعم أو ابدأ طلب إرجاع.",
     eyebrow: "الدعم",
     title: "اتصل بنا",
@@ -55,7 +56,7 @@ const CONTACT_PAGE_COPY: Record<UiLocale, ContactPageCopy> = {
     browseCta: "تصفح الكتالوج",
   },
   he: {
-    metaTitle: "יצירת קשר | NEXMART",
+    metaTitle: `יצירת קשר | ${SITE_NAME}`,
     metaDescription: "פנו לתמיכה או התחילו בקשת החזרה.",
     eyebrow: "תמיכה",
     title: "צרו קשר",

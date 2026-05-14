@@ -386,6 +386,7 @@ const Payment = ({
         </h2>
         {!isOpen && paymentReady && (
           <button
+            type="button"
             onClick={handleEdit}
             className="text-sm font-medium transition-colors"
             style={{ color: "var(--teal)" }}
@@ -469,6 +470,7 @@ const Payment = ({
           />
 
           <button
+            type="button"
             className="btn-primary mt-6"
             onClick={handleSubmit}
             disabled={

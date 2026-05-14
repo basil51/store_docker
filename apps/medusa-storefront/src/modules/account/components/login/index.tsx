@@ -6,6 +6,7 @@ import Input from "@modules/common/components/input"
 import { useActionState, useRef } from "react"
 import { useUiLocale } from "@lib/context/ui-locale-context"
 import { getAccountCopy } from "@modules/account/account-copy"
+import { useParams } from "next/navigation"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
@@ -48,6 +49,7 @@ const DEV_CREDENTIALS: DevCredential[] = [
 
 const Login = ({ setCurrentView }: Props) => {
   const [message, formAction] = useActionState(login, null)
+  const { countryCode } = useParams<{ countryCode: string }>()
   const locale = useUiLocale()
   const t = (key: Parameters<typeof getAccountCopy>[1]) => getAccountCopy(locale, key)
   const emailRef = useRef<HTMLInputElement | null>(null)
@@ -67,6 +69,7 @@ const Login = ({ setCurrentView }: Props) => {
   return (
     <div className="w-full flex flex-col" data-testid="login-page">
       <form className="w-full" action={formAction}>
+        <input type="hidden" name="country_code" value={countryCode} />
         <div className="flex flex-col w-full gap-y-3">
           <Input
             ref={emailRef}

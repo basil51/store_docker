@@ -55,6 +55,22 @@ const buildProduct = (overrides: Record<string, unknown> = {}) =>
 const region = { id: "reg_test" } as any
 
 describe("ProductPreview stock badge", () => {
+  it("renders a disabled card when the product has no priced variants", async () => {
+    const element = await ProductPreview({
+      product: buildProduct(),
+      region,
+      defaultStockMode: "track_hidden",
+    })
+
+    const html = renderToStaticMarkup(element)
+
+    expect(html).toContain('data-testid="product-preview-disabled"')
+    expect(html).toContain('aria-disabled="true"')
+    expect(html).toContain('data-testid="product-preview-unavailable"')
+    expect(html).toContain("Price unavailable")
+    expect(html).not.toContain('href="/products/test-product"')
+  })
+
   it("renders available-on-request badge when fallback stock mode is no_stock", async () => {
     const element = await ProductPreview({
       product: buildProduct(),

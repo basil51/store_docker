@@ -1,5 +1,10 @@
 import { getLocale } from "@lib/data/locale-actions"
 import { getTextDirection } from "@lib/i18n"
+import {
+  getGoogleAnalyticsBootstrapScript,
+  getGoogleAnalyticsMeasurementId,
+  getGoogleAnalyticsScriptUrl,
+} from "@lib/util/google-analytics"
 import { getBaseURL } from "@lib/util/env"
 import { getStoreCurrencyConfig } from "@lib/data/currency"
 import {
@@ -9,6 +14,7 @@ import {
 } from "@lib/theme"
 import { Metadata } from "next"
 import { cookies } from "next/headers"
+import Script from "next/script"
 import { ThemeProvider } from "@lib/context/theme-context"
 import { ToastProvider } from "@lib/context/toast-context"
 import { CurrencyProvider } from "@lib/context/currency-context"
@@ -26,6 +32,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   const cookieStore = await cookies()
   const cookieTheme = cookieStore.get(THEME_COOKIE_NAME)?.value
   const initialTheme = isTheme(cookieTheme) ? cookieTheme : DEFAULT_THEME
+  const googleAnalyticsMeasurementId = getGoogleAnalyticsMeasurementId()
 
   return (
     <html
@@ -36,6 +43,13 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
       data-scroll-behavior="smooth"
     >
       <body className="antialiased" suppressHydrationWarning>
+        <Script id="google-analytics-bootstrap" strategy="beforeInteractive">
+          {getGoogleAnalyticsBootstrapScript(googleAnalyticsMeasurementId)}
+        </Script>
+        <Script
+          src={getGoogleAnalyticsScriptUrl(googleAnalyticsMeasurementId)}
+          strategy="afterInteractive"
+        />
         <UiLocaleProvider locale={locale}>
           <ThemeProvider>
             <CurrencyProvider initialConfig={currencyConfig}>

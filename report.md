@@ -41,7 +41,7 @@ The repo is in a strong local-development state for the main business features.
 | Phase 1 | Done | Foundation and infrastructure are stable locally. |
 | Phase 2 | Done | Core data architecture, tenants, translations, and verification are in place. |
 | Phase 3 | Done | Specifications, presets, analytics, and PDP media flow are complete for current scope. |
-| Phase 4 | Done | NEXMART storefront redesign is complete for current scope. |
+| Phase 4 | Done | silkroad-tec storefront redesign is complete for current scope. |
 | Phase 4.5 | Stabilization | RTL/LTR and language-copy work is implemented; keep only as regression watch. |
 | Phase 5 | Stopped locally | Stripe follow-ups are intentionally deferred until hosted HTTPS deployment. |
 | Phase 6 | Active / mostly implemented | WhatsApp ordering, preview, notes, analytics, admin tools, Playwright, and CI are in place. |
@@ -65,7 +65,7 @@ The repo is in a strong local-development state for the main business features.
 
 ### Storefront and UX
 
-- NEXMART redesign is in place across the storefront.
+- silkroad-tec redesign is in place across the storefront.
 - PDP, store, category, collection, cart, checkout, account, order, and shared layout surfaces are localized for EN / AR / HE.
 - RTL/LTR behavior is implemented and already passed focused QA on the main surfaces.
 - Single-variant PDP purchase flow, stock-mode surfaces, and preset continuity through checkout/order/account are implemented.
@@ -112,7 +112,7 @@ The first slice is landed:
 - `src/app/sitemap.ts`: dynamic sitemap entries now cover localized home, store, collections index, collection detail, category, and product URLs.
 - `src/app/robots.ts`: robots policy now allows public storefront crawling while excluding account, cart, checkout, order, and API routes.
 - `src/lib/util/seo.ts`: shared canonical URL, localized path, alternate-language, sitemap country-code, nested category path, and social image helpers are in place.
-- Public home, store, collections, collection detail, category, and product metadata now include canonical URLs plus `hreflang` / `x-default` alternate-language URLs using crawlable `?locale=` links; category/collection/product pages prefer available metadata/thumbnail images while every public SEO page now falls back to absolute NEXMART OpenGraph/Twitter image URLs.
+- Public home, store, collections, collection detail, category, and product metadata now include canonical URLs plus `hreflang` / `x-default` alternate-language URLs using crawlable `?locale=` links; category/collection/product pages prefer available metadata/thumbnail images while every public SEO page now falls back to absolute silkroad-tec OpenGraph/Twitter image URLs.
 - `proxy.ts`: crawlable `?locale=en|ar|he` alternate URLs now set the tenant locale cookie while preserving the existing tenant/country routing model.
 - `src/lib/util/search.ts`: shared search-query normalization now trims, collapses whitespace, and bounds user-entered queries before they reach product listing reads.
 - Storefront `/store?q=...`: the existing nav search form now drives Medusa Store API product search, renders a localized search-results hero with a clear-search action, and preserves the existing sorting/pagination path.
@@ -185,7 +185,7 @@ Use these root files as the main project map:
 - `report.md`: the quick handoff and starting point.
 - `status.md`: detailed implementation status and latest landed slices.
 - `roadmap.md`: long-term roadmap and phase intentions.
-- `frontend.md`: storefront design system and NEXMART UI work.
+- `frontend.md`: storefront design system and silkroad-tec UI work.
 - `DB.md`: broader data/domain reference.
 - `phase2-data-model.md`: Medusa-to-domain mapping details.
 

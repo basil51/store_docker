@@ -8,7 +8,7 @@ import {
   Transition,
 } from "@headlessui/react"
 import { Fragment, useEffect, useMemo, useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import ReactCountryFlag from "react-country-flag"
 
 import { StateType } from "@lib/hooks/use-toggle-state"
@@ -76,6 +76,8 @@ const LanguageSelect = ({
   const [current, setCurrent] = useState<LanguageOption | undefined>(undefined)
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
 
   const { state, close } = toggleState
 
@@ -108,7 +110,19 @@ const LanguageSelect = ({
     startTransition(async () => {
       await updateLocale(option.code)
       close()
-      router.refresh()
+
+      const nextParams = new URLSearchParams(searchParams?.toString() ?? "")
+
+      if (option.code) {
+        nextParams.set("locale", option.code.split(/[-_]/)[0]?.toLowerCase() ?? option.code)
+      } else {
+        nextParams.delete("locale")
+      }
+
+      const nextQuery = nextParams.toString()
+      const nextHref = nextQuery ? `${pathname}?${nextQuery}` : pathname
+
+      router.replace(nextHref)
     })
   }
 

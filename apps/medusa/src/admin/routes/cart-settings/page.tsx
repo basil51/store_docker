@@ -188,13 +188,13 @@ const WHATSAPP_PREVIEW_CONTENT: Record<
   LocalizedWhatsAppPreviewContent
 > = {
   en: {
-    productName: "NEXMART Air Pro 15",
+    productName: "silkroad-tec Air Pro 15",
     productSpecs: "Color: Midnight, Storage: 512GB, Setup: Creator Bundle",
     presetTitle: "Creator Bundle",
     pdpItems:
-      "2x NEXMART Air Pro 15 (Color: Midnight, Storage: 512GB, Setup: Creator Bundle)",
+      "2x silkroad-tec Air Pro 15 (Color: Midnight, Storage: 512GB, Setup: Creator Bundle)",
     cartItems:
-      "1x NEXMART Air Pro 15 (Color: Midnight, Storage: 512GB)\n2x Orbit Desk Hub (Ports: USB-C, Finish: Matte Black, Setup: Workstation Pack)",
+      "1x silkroad-tec Air Pro 15 (Color: Midnight, Storage: 512GB)\n2x Orbit Desk Hub (Ports: USB-C, Finish: Matte Black, Setup: Workstation Pack)",
   },
   ar: {
     productName: "نيكس مارت إير برو 15",

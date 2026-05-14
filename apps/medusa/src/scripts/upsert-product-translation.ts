@@ -1,5 +1,6 @@
 import { ExecArgs } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
+import { pickProductReference } from "../shared/product-auto-translation"
 
 type ProductLike = {
   id: string
@@ -33,6 +34,7 @@ export default async function upsertProductTranslation({
 
   const productModule = container.resolve(Modules.PRODUCT)
   const translationModule = container.resolve(Modules.TRANSLATION)
+  const reference = await pickProductReference(translationModule)
 
   const products = (await productModule.listProducts({
     handle: productHandle,
@@ -66,7 +68,7 @@ export default async function upsertProductTranslation({
       : `${localeCode.toUpperCase()} description: ${product.description ?? ""}`)
 
   const existingTranslations = await translationModule.listTranslations({
-    reference: "product",
+    reference,
     reference_id: product.id,
     locale_code: localeCode,
   })
@@ -89,7 +91,7 @@ export default async function upsertProductTranslation({
     )
   } else {
     await translationModule.createTranslations({
-      reference: "product",
+      reference,
       reference_id: product.id,
       locale_code: localeCode,
       translations: {

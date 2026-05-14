@@ -1,5 +1,6 @@
 import { Metadata } from "next"
 
+import { SITE_NAME } from "@lib/constants/brand"
 import { listCollections } from "@lib/data/collections"
 import { getLocale } from "@lib/data/locale-actions"
 import { listLocales } from "@lib/data/locales"
@@ -22,7 +23,7 @@ export async function generateMetadata(props: {
 }): Promise<Metadata> {
   const params = await props.params
   const [locale, locales] = await Promise.all([getLocale(), listLocales()])
-  const title = `${getUiCopy(locale, "navCollections")} | NEXMART`
+  const title = `${getUiCopy(locale, "navCollections")} | ${SITE_NAME}`
   const description = getUiCopy(locale, "metaCollectionsDescription")
   const path = buildLocalizedPath(params.countryCode, "collections")
   const canonicalUrl = buildCanonicalUrl(path)
@@ -36,7 +37,7 @@ export async function generateMetadata(props: {
     },
     openGraph: {
       type: "website",
-      siteName: "NEXMART",
+      siteName: SITE_NAME,
       title,
       description,
       url: canonicalUrl,

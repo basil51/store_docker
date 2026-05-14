@@ -8,6 +8,7 @@ import {
   createProductsWorkflow,
   deleteProductsWorkflow,
 } from "@medusajs/medusa/core-flows"
+import { pickProductReference } from "../shared/product-auto-translation"
 
 type StoreProduct = {
   id?: string
@@ -59,12 +60,14 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const waitForTranslationLocales = async ({
   translationModule,
+  reference,
   productId,
   expectedLocales,
   timeoutMs = DEFAULT_TRANSLATION_WAIT_MS,
   pollMs = DEFAULT_TRANSLATION_POLL_MS,
 }: {
   translationModule: any
+  reference: string
   productId: string
   expectedLocales: string[]
   timeoutMs?: number
@@ -76,7 +79,7 @@ const waitForTranslationLocales = async ({
 
   while (Date.now() <= deadline) {
     translations = (await translationModule.listTranslations({
-      reference: "product",
+      reference,
       reference_id: productId,
     })) as TranslationLike[]
 
@@ -129,6 +132,7 @@ export default async function verifyProductAutoTranslation({
   const salesChannelModule = container.resolve(Modules.SALES_CHANNEL) as any
   const fulfillmentModule = container.resolve(Modules.FULFILLMENT) as any
   const translationModule = container.resolve(Modules.TRANSLATION) as any
+  const productReference = await pickProductReference(translationModule)
 
   const [store] = (await storeModule.listStores()) as StoreLike[]
   const salesChannels = (await salesChannelModule.listSalesChannels({})) as SalesChannelLike[]
@@ -209,6 +213,7 @@ export default async function verifyProductAutoTranslation({
     const expectedGeneratedLocales = locales.filter((locale) => locale.trim().toLowerCase() !== "ar")
     const translations = await waitForTranslationLocales({
       translationModule,
+      reference: productReference,
       productId: createdProduct.id,
       expectedLocales: expectedGeneratedLocales,
     })

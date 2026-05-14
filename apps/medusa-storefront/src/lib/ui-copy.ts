@@ -269,13 +269,13 @@ const EN_UI_COPY = {
   footerAllProducts: "All products",
   footerAccount: "Account",
   footerCart: "Cart",
-  footerRightsReserved: "{year} NEXMART. All rights reserved.",
+  footerRightsReserved: "{year} SilkRoad-Tec. All rights reserved.",
   footerBuiltWith: "Built with Medusa & Next.js",
 
   collectionsPageSubtitle:
     "Browse curated collection hubs for brands, launches, and standout product groups.",
   metaCollectionsDescription:
-    "Browse NEXMART collections to jump into curated brands, categories, and featured product drops.",
+    "Browse SilkRoad-Tec collections to jump into curated brands, categories, and featured product drops.",
   collectionsPageCardFallbackSummary:
     "Explore products from the {title} collection.",
   collectionsPageViewCollection: "View collection",
@@ -386,6 +386,7 @@ const EN_UI_COPY = {
 
   productPreviewDeal: "DEAL",
   productPreviewViewProduct: "View Product ->",
+  productPreviewPriceUnavailable: "Price unavailable",
 
   imageGalleryZoomImageAria: "Zoom image",
   imageGalleryClickToZoom: "Click to zoom",
@@ -698,13 +699,13 @@ const UI_COPY: Record<UiLocale, Record<UiCopyKey, string>> = {
     footerAllProducts: "كل المنتجات",
     footerAccount: "الحساب",
     footerCart: "السلة",
-    footerRightsReserved: "{year} NEXMART. جميع الحقوق محفوظة.",
+    footerRightsReserved: "{year} SilkRoad-Tec. جميع الحقوق محفوظة.",
     footerBuiltWith: "مبني باستخدام Medusa و Next.js",
 
     collectionsPageSubtitle:
       "تصفح مجموعات منسقة للعلامات التجارية والإطلاقات ومجموعات المنتجات البارزة.",
     metaCollectionsDescription:
-      "تصفح مجموعات NEXMART للوصول إلى العلامات والتصنيفات والإطلاقات المميزة.",
+      "تصفح مجموعات SilkRoad-Tec للوصول إلى العلامات والتصنيفات والإطلاقات المميزة.",
     collectionsPageCardFallbackSummary:
       "استكشف منتجات مجموعة {title}.",
     collectionsPageViewCollection: "عرض المجموعة",
@@ -811,6 +812,7 @@ const UI_COPY: Record<UiLocale, Record<UiCopyKey, string>> = {
 
     productPreviewDeal: "عرض",
     productPreviewViewProduct: "عرض المنتج ->",
+    productPreviewPriceUnavailable: "السعر غير متاح",
 
     imageGalleryZoomImageAria: "تكبير الصورة",
     imageGalleryClickToZoom: "انقر للتكبير",
@@ -1116,13 +1118,13 @@ const UI_COPY: Record<UiLocale, Record<UiCopyKey, string>> = {
     footerAllProducts: "כל המוצרים",
     footerAccount: "חשבון",
     footerCart: "עגלה",
-    footerRightsReserved: "{year} NEXMART. כל הזכויות שמורות.",
+    footerRightsReserved: "{year} SilkRoad-Tec. כל הזכויות שמורות.",
     footerBuiltWith: "נבנה עם Medusa ו-Next.js",
 
     collectionsPageSubtitle:
       "עיינו במוקדי קולקציות נבחרים עבור מותגים, השקות וקבוצות מוצרים בולטות.",
     metaCollectionsDescription:
-      "עיינו בקולקציות NEXMART כדי לקפוץ למותגים, קטגוריות והשקות בולטות.",
+      "עיינו בקולקציות SilkRoad-Tec כדי לקפוץ למותגים, קטגוריות והשקות בולטות.",
     collectionsPageCardFallbackSummary:
       "גלו מוצרים מתוך קולקציית {title}.",
     collectionsPageViewCollection: "לצפייה בקולקציה",
@@ -1230,6 +1232,7 @@ const UI_COPY: Record<UiLocale, Record<UiCopyKey, string>> = {
 
     productPreviewDeal: "מבצע",
     productPreviewViewProduct: "לצפייה במוצר ->",
+    productPreviewPriceUnavailable: "המחיר לא זמין",
 
     imageGalleryZoomImageAria: "הגדלת תמונה",
     imageGalleryClickToZoom: "לחצו להגדלה",

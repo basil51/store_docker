@@ -1,6 +1,7 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { SITE_NAME } from "@lib/constants/brand"
 import { getCategoryByHandle, listCategories } from "@lib/data/categories"
 import { listLocales } from "@lib/data/locales"
 import { listRegions } from "@lib/data/regions"
@@ -63,10 +64,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       listLocales(),
     ])
 
-    const title = `${productCategory.name} | NEXMART`
+    const title = `${productCategory.name} | ${SITE_NAME}`
     const description =
       productCategory.description ??
-      `Shop ${productCategory.name} at NEXMART — tech products with fast shipping and great deals.`
+      `Shop ${productCategory.name} at ${SITE_NAME} — tech products with fast shipping and great deals.`
     const path = buildLocalizedPath(params.countryCode, "categories", params.category)
     const canonicalUrl = buildCanonicalUrl(path)
     const image = getCategoryImageUrl(
@@ -82,7 +83,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       },
       openGraph: {
         type: "website",
-        siteName: "NEXMART",
+        siteName: SITE_NAME,
         title,
         description,
         url: canonicalUrl,

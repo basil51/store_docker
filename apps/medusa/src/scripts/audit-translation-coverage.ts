@@ -169,6 +169,41 @@ const pickCollectionReference = async (translationModule: any): Promise<string> 
   return "product_collection"
 }
 
+const pickProductReference = async (translationModule: any): Promise<string> => {
+  try {
+    const fields = await translationModule.getTranslatableFields()
+    const keys = Array.isArray(fields)
+      ? fields
+      : typeof fields === "object" && fields
+        ? Object.keys(fields)
+        : []
+
+    const preferred = keys.find((key) => key === "product")
+    if (preferred) {
+      return preferred
+    }
+
+    const inferred = keys.find((key) => {
+      const normalized = key.toLowerCase()
+
+      return (
+        normalized.includes("product") &&
+        !normalized.includes("categor") &&
+        !normalized.includes("collection") &&
+        !normalized.includes("variant")
+      )
+    })
+
+    if (inferred) {
+      return inferred
+    }
+  } catch {
+    // Fallback below.
+  }
+
+  return "product"
+}
+
 const getPrimaryTranslation = async ({
   translationModule,
   reference,
@@ -218,6 +253,7 @@ export default async function auditTranslationCoverage({
     collections,
     categoryReference,
     collectionReference,
+    productReference,
     productLabels,
     categoryLabels,
     collectionLabels,
@@ -232,6 +268,7 @@ export default async function auditTranslationCoverage({
       .then(({ data }) => (data ?? []) as CollectionLike[]),
     pickCategoryReference(translationModule),
     pickCollectionReference(translationModule),
+    pickProductReference(translationModule),
     buildLabelMap({
       query,
       entity: "product",
@@ -270,7 +307,7 @@ export default async function auditTranslationCoverage({
     for (const product of products) {
       const translation = await getPrimaryTranslation({
         translationModule,
-        reference: "product",
+        reference: productReference,
         referenceId: product.id,
         localeCode,
       })

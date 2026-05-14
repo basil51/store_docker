@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { SITE_NAME } from "@lib/constants/brand"
 import { useUiLocale } from "@lib/context/ui-locale-context"
 import { getAccountCopy } from "@modules/account/account-copy"
 
@@ -29,14 +30,14 @@ const LoginTemplate = () => {
         {/* Brand header */}
         <div className="mb-8 text-center">
           <span
-            className="inline-block rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em]"
+            className="inline-block rounded-full px-3 py-1 text-xs font-semibold tracking-[0.08em]"
             style={{
               background: "color-mix(in srgb, var(--teal) 15%, transparent)",
               color: "var(--teal)",
               border: "1px solid color-mix(in srgb, var(--teal) 30%, transparent)",
             }}
           >
-            NEXMART
+            {SITE_NAME}
           </span>
           <h1
             className="mt-4 font-syne text-3xl font-black leading-tight"

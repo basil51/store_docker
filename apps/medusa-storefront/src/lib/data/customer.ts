@@ -91,6 +91,7 @@ export const updateCustomer = async (body: HttpTypes.StoreUpdateCustomer) => {
 export async function signup(_currentState: unknown, formData: FormData) {
   await ensureTrustedServerActionRequest()
 
+  const countryCode = formData.get("country_code") as string | null
   const password = formData.get("password") as string
   const customerForm = {
     email: formData.get("email") as string,
@@ -129,6 +130,10 @@ export async function signup(_currentState: unknown, formData: FormData) {
 
     await transferCart()
 
+    if (countryCode) {
+      redirect(`/${countryCode}/account`)
+    }
+
     return createdCustomer
   } catch (error: any) {
     return error.toString()
@@ -138,6 +143,7 @@ export async function signup(_currentState: unknown, formData: FormData) {
 export async function login(_currentState: unknown, formData: FormData) {
   await ensureTrustedServerActionRequest()
 
+  const countryCode = formData.get("country_code") as string | null
   const email = formData.get("email") as string
   const password = formData.get("password") as string
 
@@ -157,6 +163,10 @@ export async function login(_currentState: unknown, formData: FormData) {
     await transferCart()
   } catch (error: any) {
     return error.toString()
+  }
+
+  if (countryCode) {
+    redirect(`/${countryCode}/account`)
   }
 }
 

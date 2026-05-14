@@ -1,5 +1,6 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { SITE_NAME } from "@lib/constants/brand"
 import { getStorefrontSettings } from "@lib/data/currency"
 import { listLocales } from "@lib/data/locales"
 import { listProducts } from "@lib/data/products"
@@ -114,30 +115,30 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const image = normalizeStorefrontImageUrl(product.thumbnail)
 
   return {
-    title: `${product.title} | NEXMART`,
+    title: `${product.title} | ${SITE_NAME}`,
     description: product.description
       ? product.description.slice(0, 160)
-      : `Shop ${product.title} at NEXMART \u2014 fast shipping and great deals.`,
+      : `Shop ${product.title} at ${SITE_NAME} \u2014 fast shipping and great deals.`,
     alternates: {
       canonical: canonicalUrl,
       languages: buildLanguageAlternates(path, locales),
     },
     openGraph: {
       type: "website",
-      siteName: "NEXMART",
-      title: `${product.title} | NEXMART`,
+      siteName: SITE_NAME,
+      title: `${product.title} | ${SITE_NAME}`,
       description: product.description
         ? product.description.slice(0, 160)
-        : `Shop ${product.title} at NEXMART.`,
+        : `Shop ${product.title} at ${SITE_NAME}.`,
       url: canonicalUrl,
       images: [getOpenGraphImage(image, product.title)],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${product.title} | NEXMART`,
+      title: `${product.title} | ${SITE_NAME}`,
       description: product.description
         ? product.description.slice(0, 160)
-        : `Shop ${product.title} at NEXMART.`,
+        : `Shop ${product.title} at ${SITE_NAME}.`,
       images: [getTwitterImage(image)],
     },
   }

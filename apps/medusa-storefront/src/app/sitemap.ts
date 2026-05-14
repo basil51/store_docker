@@ -2,9 +2,11 @@ import { MetadataRoute } from "next"
 
 import { listCategories } from "@lib/data/categories"
 import { listCollections } from "@lib/data/collections"
+import { listLocales } from "@lib/data/locales"
 import { listProducts } from "@lib/data/products"
 import { listRegions } from "@lib/data/regions"
 import {
+  buildLanguageAlternates,
   buildCanonicalUrl,
   buildLocalizedPath,
   getCategoryPathSegments,
@@ -12,20 +14,25 @@ import {
 } from "@lib/util/seo"
 
 export const revalidate = 3600
+const DEFAULT_REGION = (process.env.NEXT_PUBLIC_DEFAULT_REGION || "us").toLowerCase()
 
 type SitemapEntry = MetadataRoute.Sitemap[number]
 
 const createEntry = (
   path: string,
+  locales: Awaited<ReturnType<typeof listLocales>>,
   options: Omit<SitemapEntry, "url"> = {}
 ): SitemapEntry => ({
   url: buildCanonicalUrl(path),
+  alternates: {
+    languages: buildLanguageAlternates(path, locales),
+  },
   ...options,
 })
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date()
-  const regions = await listRegions()
+  const [regions, locales] = await Promise.all([listRegions(), listLocales()])
   const countryCodes = getSitemapCountryCodes(regions)
 
   if (!countryCodes.length) {
@@ -33,17 +40,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const entries: MetadataRoute.Sitemap = countryCodes.flatMap((countryCode) => [
-    createEntry(buildLocalizedPath(countryCode), {
+    createEntry(countryCode === DEFAULT_REGION ? "" : buildLocalizedPath(countryCode), locales, {
       lastModified,
       changeFrequency: "daily",
       priority: 1,
     }),
-    createEntry(buildLocalizedPath(countryCode, "store"), {
+    createEntry(buildLocalizedPath(countryCode, "store"), locales, {
       lastModified,
       changeFrequency: "daily",
       priority: 0.9,
     }),
-    createEntry(buildLocalizedPath(countryCode, "collections"), {
+    createEntry(buildLocalizedPath(countryCode, "collections"), locales, {
       lastModified,
       changeFrequency: "weekly",
       priority: 0.7,
@@ -67,7 +74,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
       if (segments.length) {
         entries.push(
-          createEntry(buildLocalizedPath(countryCode, "categories", segments), {
+          createEntry(buildLocalizedPath(countryCode, "categories", segments), locales, {
             lastModified,
             changeFrequency: "weekly",
             priority: 0.75,
@@ -81,6 +88,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         entries.push(
           createEntry(
             buildLocalizedPath(countryCode, "collections", collection.handle),
+            locales,
             {
               lastModified: collection.updated_at
                 ? new Date(collection.updated_at)
@@ -107,13 +115,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return response.products
         .filter((product) => product.handle)
         .map((product) =>
-          createEntry(buildLocalizedPath(countryCode, "products", product.handle), {
-            lastModified: product.updated_at
-              ? new Date(product.updated_at)
-              : lastModified,
-            changeFrequency: "weekly",
-            priority: 0.8,
-          })
+          createEntry(
+            buildLocalizedPath(countryCode, "products", product.handle),
+            locales,
+            {
+              lastModified: product.updated_at
+                ? new Date(product.updated_at)
+                : lastModified,
+              changeFrequency: "weekly",
+              priority: 0.8,
+            }
+          )
         )
     })
   )

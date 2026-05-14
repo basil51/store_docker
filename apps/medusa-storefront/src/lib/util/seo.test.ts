@@ -48,9 +48,9 @@ describe("seo helpers", () => {
     expect(buildAbsoluteSeoImageUrl("/custom-og.jpg")).toBe(
       "https://store.example.com/custom-og.jpg"
     )
-    expect(getDefaultOpenGraphImage("NEXMART Store")).toEqual({
+    expect(getDefaultOpenGraphImage("silkroad-tec Store")).toEqual({
       url: "https://store.example.com/opengraph-image.jpg",
-      alt: "NEXMART Store",
+      alt: "silkroad-tec Store",
       width: 1200,
       height: 630,
     })
@@ -69,12 +69,12 @@ describe("seo helpers", () => {
     expect(getTwitterImage(null)).toBe("https://store.example.com/twitter-image.jpg")
   })
 
-  it("builds crawlable language alternate URLs with locale query params", () => {
+  it("keeps language alternates on the canonical URL to avoid locale-query duplicates", () => {
     expect(buildLanguageAlternates("/il/products/dell", [{ code: "ar" }])).toEqual({
-      ar: "https://store.example.com/il/products/dell?locale=ar",
-      en: "https://store.example.com/il/products/dell?locale=en",
-      he: "https://store.example.com/il/products/dell?locale=he",
-      "x-default": "https://store.example.com/il/products/dell?locale=en",
+      ar: "https://store.example.com/il/products/dell",
+      en: "https://store.example.com/il/products/dell",
+      he: "https://store.example.com/il/products/dell",
+      "x-default": "https://store.example.com/il/products/dell",
     })
   })
 
@@ -185,27 +185,27 @@ describe("seo helpers", () => {
   it("builds website and organization structured data", () => {
     expect(
       buildWebsiteStructuredData({
-        name: "NEXMART",
+        name: "silkroad-tec",
         url: "https://store.example.com/il",
         description: "Tech store",
       })
     ).toMatchObject({
       "@context": "https://schema.org",
       "@type": "WebSite",
-      name: "NEXMART",
+      name: "silkroad-tec",
       url: "https://store.example.com/il",
       description: "Tech store",
     })
 
     expect(
       buildOrganizationStructuredData({
-        name: "NEXMART",
+        name: "silkroad-tec",
         url: "https://store.example.com/il",
       })
     ).toMatchObject({
       "@context": "https://schema.org",
       "@type": "Organization",
-      name: "NEXMART",
+      name: "silkroad-tec",
       url: "https://store.example.com/il",
     })
   })
@@ -277,7 +277,7 @@ describe("seo helpers", () => {
           title: "Studio Monitor",
           handle: "studio-monitor",
           metadata: {
-            brand: "NEXMART Audio",
+            brand: "silkroad-tec Audio",
             gtin13: "1234567890123",
             rating_value: "4.6",
             review_count: "18",
@@ -298,7 +298,7 @@ describe("seo helpers", () => {
     ).toMatchObject({
       brand: {
         "@type": "Brand",
-        name: "NEXMART Audio",
+        name: "silkroad-tec Audio",
       },
       gtin13: "1234567890123",
       aggregateRating: {

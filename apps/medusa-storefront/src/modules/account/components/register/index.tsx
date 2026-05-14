@@ -9,6 +9,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { signup } from "@lib/data/customer"
 import { useUiLocale } from "@lib/context/ui-locale-context"
 import { getAccountCopy } from "@modules/account/account-copy"
+import { useParams } from "next/navigation"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
@@ -16,12 +17,14 @@ type Props = {
 
 const Register = ({ setCurrentView }: Props) => {
   const [message, formAction] = useActionState(signup, null)
+  const { countryCode } = useParams<{ countryCode: string }>()
   const locale = useUiLocale()
   const t = (key: Parameters<typeof getAccountCopy>[1]) => getAccountCopy(locale, key)
 
   return (
     <div className="w-full flex flex-col" data-testid="register-page">
       <form className="w-full flex flex-col" action={formAction}>
+        <input type="hidden" name="country_code" value={countryCode} />
         <div className="flex flex-col w-full gap-y-3">
           <div className="grid grid-cols-2 gap-3">
             <Input

@@ -5,6 +5,7 @@ import { ArrowRightMini, XMark } from "@medusajs/icons"
 import { Text, clx, useToggleState } from "@medusajs/ui"
 import { Fragment } from "react"
 
+import { SITE_NAME } from "@lib/constants/brand"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import CountrySelect from "../country-select"
 import LanguageSelect from "../language-select"
@@ -81,8 +82,8 @@ const SideMenu = ({ regions, locales, currentLocale }: SideMenuProps) => {
                     </div>
                     <div className="space-y-8">
                       <div className="space-y-3">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/60">
-                          NEXMART
+                        <p className="text-[11px] font-semibold tracking-[0.18em] text-white/60">
+                          {SITE_NAME}
                         </p>
                         <p className="max-w-xs text-sm leading-6 text-white/72">
                           {t("sideMenuDescription")}

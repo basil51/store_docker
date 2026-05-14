@@ -23,11 +23,11 @@ describe("whatsapp", () => {
       applyWhatsAppTemplate({
         template: "Store: {{store_name}}\n{{items}}",
         replacements: {
-          store_name: "NEXMART",
+          store_name: "silkroad-tec",
           items: "1x Desk Hub",
         },
       })
-    ).toBe("Store: NEXMART\n1x Desk Hub")
+    ).toBe("Store: silkroad-tec\n1x Desk Hub")
   })
 
   it("trims trailing whitespace after optional replacements", () => {
